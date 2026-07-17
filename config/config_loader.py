@@ -39,12 +39,38 @@ def load_config():
     # 初始化目录
     ensure_directories(config)
 
+    # Override nhanh tu bien moi truong (dung boi script bat server)
+    _apply_env_overrides(config)
     # Ap tinh cach (persona) dang chon
     _apply_active_persona(config)
 
     # 缓存配置
     cache_manager.set(CacheType.CONFIG, "main_config", config)
     return config
+
+
+def _apply_env_overrides(config):
+    """Override nhanh khi bat server (script start.sh set cac bien nay):
+      XZ_ACTIVE_PERSONA=<ten>  -> doi tinh cach (personas)
+      XZ_ASR_LANGUAGE=<ma>     -> doi ngon ngu NGHE (ASR): ja/en/zh/ko/yue/auto
+      XZ_TTS_SPEAKER=<so>      -> doi giong VOICEVOX
+    """
+    persona = os.environ.get("XZ_ACTIVE_PERSONA")
+    if persona:
+        config["active_persona"] = persona
+    lang = os.environ.get("XZ_ASR_LANGUAGE")
+    if lang:
+        sel = (config.get("selected_module") or {}).get("ASR")
+        if sel and sel in (config.get("ASR") or {}):
+            config["ASR"][sel]["language"] = lang
+    spk = os.environ.get("XZ_TTS_SPEAKER")
+    if spk:
+        sel = (config.get("selected_module") or {}).get("TTS")
+        if sel and sel in (config.get("TTS") or {}):
+            try:
+                config["TTS"][sel]["speaker"] = int(spk)
+            except ValueError:
+                pass
 
 
 def _apply_active_persona(config):
