@@ -48,15 +48,19 @@ def add_reminder(device_id, time_str, message):
 
 
 def list_reminders(conn):
-    """Gop lich fixed (config) + dynamic (per-device). Moi item: {time, message, id}."""
+    """Gop lich fixed (config) + dynamic (per-device).
+    Moi item: {time, message?, llm_prompt?, id}. Co 'llm_prompt' thi LLM tu sinh cau (tuoi moi,
+    vd chao buoi sang + cau do); khong thi doc 'message' co dinh."""
     out = []
     rc = (conn.config.get("reminders") or {})
     for i, it in enumerate(rc.get("schedule") or []):
-        if it.get("time") and it.get("message"):
-            out.append({"time": it["time"], "message": it["message"], "id": f"fixed:{i}"})
+        if it.get("time") and (it.get("message") or it.get("llm_prompt")):
+            out.append({"time": it["time"], "message": it.get("message"),
+                        "llm_prompt": it.get("llm_prompt"), "id": f"fixed:{i}"})
     for i, it in enumerate(_load_dynamic().get(getattr(conn, "device_id", ""), [])):
         if it.get("time") and it.get("message"):
-            out.append({"time": it["time"], "message": it["message"], "id": f"dyn:{i}"})
+            out.append({"time": it["time"], "message": it["message"],
+                        "llm_prompt": None, "id": f"dyn:{i}"})
     return out
 
 
@@ -93,6 +97,26 @@ async def _speak(conn, text):
     await sendAudioMessage(conn, SentenceType.LAST, [], None)
 
 
+async def _llm_say(conn, instruction):
+    """Sinh mot cau noi CHU DONG bang LLM (theo persona cua bot) roi tra ve text.
+    Dung cho muc lich co 'llm_prompt' -> cau chao/cau do tuoi moi moi ngay, khong lap cung.
+    Khong dung dialogue chinh (khong lam ban lich su hoi thoai voi be)."""
+    system = getattr(conn, "prompt", None) or (conn.config.get("prompt") or "")
+    dialogue = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": instruction},
+    ]
+
+    def _gen():
+        return "".join(t for t in conn.llm.response("proactive", dialogue) if t)
+
+    try:
+        return (await asyncio.to_thread(_gen)).strip()
+    except Exception as e:
+        logger.bind(tag=TAG).error(f"_llm_say loi: {e}")
+        return ""
+
+
 async def reminder_scheduler(conn):
     """Task theo connection: moi <interval> giay kiem, tot gio + board ranh thi doc nhac."""
     rc = (conn.config.get("reminders") or {})
@@ -121,9 +145,17 @@ async def reminder_scheduler(conn):
                 if _board_busy(conn):
                     logger.bind(tag=TAG).info(f"reminder {r['time']}: board dang ban, bo qua lan nay")
                     continue
-                logger.bind(tag=TAG).info(f"NHAC {r['time']}: {r['message']}")
+                # Co llm_prompt -> LLM tu sinh cau (tuoi moi); khong thi doc message co dinh
+                text = r.get("message")
+                if r.get("llm_prompt"):
+                    gen = await _llm_say(conn, r["llm_prompt"])
+                    if gen:
+                        text = gen
+                if not text:
+                    continue
+                logger.bind(tag=TAG).info(f"NHAC {r['time']}: {text}")
                 try:
-                    await _speak(conn, r["message"])
+                    await _speak(conn, text)
                 except Exception as e:
                     logger.bind(tag=TAG).error(f"doc nhac loi: {e}")
             # don fired cua ngay truoc
