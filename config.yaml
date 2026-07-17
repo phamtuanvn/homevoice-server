@@ -91,9 +91,10 @@ module_test:
 wakeup_words:
   - "hi esp"
   - "hello"
-# MCP endpoint, format: ws://your_mcp_ip_or_domain:port/mcp/?token=your_token
+# MCP endpoint (optional). Leave empty/unset to disable. To enable, set it to:
+#   ws://your_mcp_ip_or_domain:port/mcp/?token=your_token
 # Guide: https://github.com/xinnan-tech/xiaozhi-esp32-server/blob/main/docs/mcp-endpoint-integration.md
-mcp_endpoint: your_mcp_websocket_endpoint
+mcp_endpoint:
 # Plugin config. The upstream plugins (get_weather=qweather, get_news=chinanews/newsnow,
 # home_assistant, play_music) were removed in this autonomous build. Kept, clean plugins:
 # get_time, get_weather_local (Open-Meteo), set_reminder, handle_exit_intent.
