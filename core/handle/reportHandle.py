@@ -28,6 +28,11 @@ def report(conn, type, text, opus_data, report_time):
         opus_data: opus音频数据
         report_time: 上报时间
     """
+    # [TU CHU / PRIVACY] Vo hieu hoa upload hoi thoai len manager-api. Day la diem nghen
+    # duy nhat moi duong upload (enqueue_asr_report/enqueue_tts_report -> _process_report -> report)
+    # deu di qua. Chan o day => du config co bat manager-api cung KHONG bao gio gui text/audio ra ngoai.
+    # Tang 3b se go han subsystem manager-api trong connection.py/textHandle.py (can chay server de test).
+    return
     try:
         if opus_data:
             audio_data = opus_to_wav(conn, opus_data)
