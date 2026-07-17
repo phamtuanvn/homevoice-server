@@ -39,9 +39,31 @@ def load_config():
     # 初始化目录
     ensure_directories(config)
 
+    # Ap tinh cach (persona) dang chon
+    _apply_active_persona(config)
+
     # 缓存配置
     cache_manager.set(CacheType.CONFIG, "main_config", config)
     return config
+
+
+def _apply_active_persona(config):
+    """Chon tinh cach toan cuc: neu co 'active_persona' + 'personas' thi ghi de config["prompt"]
+    (va giong TTS neu persona khai bao tts_speaker) bang persona dang chon.
+    personas: { <ten>: { prompt: str, tts_speaker?: int } }. Khong chon / khong tim thay -> giu prompt cu.
+    """
+    name = config.get("active_persona")
+    personas = config.get("personas") or {}
+    if not name or name not in personas:
+        return
+    p = personas.get(name) or {}
+    if p.get("prompt"):
+        config["prompt"] = p["prompt"]
+    spk = p.get("tts_speaker")
+    if spk is not None:
+        sel_tts = (config.get("selected_module") or {}).get("TTS")
+        if sel_tts and sel_tts in (config.get("TTS") or {}):
+            config["TTS"][sel_tts]["speaker"] = spk
 
 
 def get_config_from_api(config):

@@ -114,6 +114,13 @@ voiceprint:
 # #####################################################################################
 # ############################### Role / model configuration ##########################
 
+# Persona library (optional): define several named personalities and switch globally.
+#   active_persona: pipi
+#   personas:
+#     pipi:   { tts_speaker: 3, prompt: "..." }   # tts_speaker is optional (VOICEVOX voice id)
+#     robo:   { prompt: "..." }
+# When active_persona names a persona, its prompt (and tts_speaker) overrides `prompt` below.
+# Put your personas in data/.config.yaml. Change active_persona + restart to switch.
 prompt: |
   You are a friendly, helpful voice assistant running on an ESP32 device.
   Keep replies short (1-2 sentences) and natural, since they are read aloud.
