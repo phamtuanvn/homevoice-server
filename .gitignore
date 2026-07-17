@@ -1,0 +1,28 @@
+# Bi mat & du lieu runtime (KHONG BAO GIO commit)
+# data/.config.yaml chua Anthropic API key; reminders_dynamic.json la state runtime
+data/
+
+# Model weights lon (FunASR ~900MB)
+models/
+
+# Log / scratch
+tmp/
+*.log
+
+# Artifact OTA phat cho board (build tu firmware repo)
+firmware/*.bin
+
+# Nhac mau (mp3 tieng Trung, plugin play_music khong dung)
+music/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# Backup / ban ghi test
+*.bak
+*.wav
