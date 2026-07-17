@@ -148,26 +148,26 @@ class PromptManager:
         return current_time, today_date, today_weekday, lunar_date
 
     def _get_location_info(self, client_ip: str) -> str:
-        """获取位置信息"""
+        """Get location info (city string for the prompt)."""
         try:
-            # 先从缓存获取
+            # Try the cache first
             cached_location = self.cache_manager.get(self.CacheType.LOCATION, client_ip)
             if cached_location is not None:
                 return cached_location
 
-            # 缓存未命中，调用API获取
+            # Cache miss: look it up (local build returns empty -> "unknown")
             from core.utils.util import get_ip_info
 
             ip_info = get_ip_info(client_ip, self.logger)
-            city = ip_info.get("city", "未知位置")
+            city = ip_info.get("city", "unknown")
             location = f"{city}"
 
-            # 存入缓存
+            # Store in cache
             self.cache_manager.set(self.CacheType.LOCATION, client_ip, location)
             return location
         except Exception as e:
-            self.logger.bind(tag=TAG).error(f"获取位置信息失败: {e}")
-            return "未知位置"
+            self.logger.bind(tag=TAG).error(f"Failed to get location info: {e}")
+            return "unknown"
 
     def _get_weather_config(self) -> dict:
         return (self.config.get("server") or {}).get("weather") or {}
