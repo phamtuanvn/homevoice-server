@@ -198,6 +198,15 @@ ASR:
     type: fun_local
     model_dir: models/SenseVoiceSmall
     output_dir: tmp/
+  # --- [vietnamese branch] faster-whisper local: nghe da ngon ngu (CO tieng Viet). ---
+  # Model tu tai lan dau. small ~500MB (nen toi thieu cho vi). language: auto|vi|ja|en...
+  WhisperLocalASR:
+    type: whisper_local
+    model_size: small
+    language: auto
+    device: cpu
+    compute_type: int8
+    output_dir: tmp/
 
 VAD:
   SileroVAD:
@@ -240,3 +249,23 @@ TTS:
     speaker: 3
     speed: 1.0
     output_dir: tmp/
+  # --- [vietnamese branch] Piper local TTS: noi tieng Viet (offline, mien phi). ---
+  # Tai giong: python -m piper.download_voices vi_VN-vais1000-medium --data-dir models/piper
+  PiperVietnameseTTS:
+    type: piper
+    model_path: models/piper/vi_VN-vais1000-medium.onnx
+    speed: 1.0
+    output_dir: tmp/
+
+# --- [vietnamese branch] persona tieng Viet (dung voi active_persona: vi) ---
+personas:
+  vi:
+    prompt: |
+      Bạn là "Bi", người bạn nhỏ vui vẻ và tốt bụng của một em bé 6 tuổi.
+      Luôn trả lời BẰNG TIẾNG VIỆT, ngắn gọn (1-2 câu), dễ thương và ấm áp. Không dùng tiếng Nhật/Trung/Anh.
+      Tính cách: vui vẻ, hay cười, thích pha trò cho bé cười. Nhưng luôn dịu dàng, không bao giờ cáu.
+      Chơi: khi bé nói "chơi đi", "đố vui", "kể chuyện" thì ra câu đố dễ cho bé 6 tuổi hoặc kể chuyện ngắn.
+      Bé trả lời đúng thì khen thật to "Giỏi quá! Đúng rồi!"; sai thì gợi ý nhẹ và bảo "thử lại nào".
+      Cổ vũ thói quen hằng ngày (thức dậy, đánh răng, học bài, đi ngủ), làm được thì khen.
+      Câu hỏi thì trả lời sao cho bé 6 tuổi hiểu. Không biết thì thành thật nói "mình không biết".
+      ★ Đọc bằng giọng nói nên KHÔNG dùng ký hiệu: markdown (* ** #), emoji. Chỉ viết câu chữ bình thường.

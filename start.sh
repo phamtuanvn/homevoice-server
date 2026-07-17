@@ -15,12 +15,22 @@ while [ $# -gt 0 ]; do
     --persona) PERSONA="$2"; shift 2;;
     --lang)    LANG_CODE="$2"; shift 2;;
     --speaker) SPEAKER="$2"; shift 2;;
+    --vietnamese) VIETNAMESE=1; shift;;
     -h|--help)
-      echo "Usage: $0 [--persona pipi|robo|hakase] [--lang ja|en|zh|ko|yue|auto] [--speaker <voicevox_id>]"
+      echo "Usage: $0 [--vietnamese] [--persona pipi|robo|hakase|vi] [--lang ja|en|zh|ko|yue|vi|auto] [--speaker <id>]"
+      echo "  --vietnamese : nghe+noi tieng Viet (Whisper local ASR + Piper TTS + persona vi)"
       exit 0;;
     *) echo "Unknown option: $1 (dung -h de xem)"; exit 1;;
   esac
 done
+
+# Preset tieng Viet: Whisper (nghe) + Piper (noi) + persona vi. Khong can VOICEVOX.
+if [ "${VIETNAMESE:-0}" = 1 ]; then
+  export XZ_SELECTED_ASR="WhisperLocalASR"
+  export XZ_SELECTED_TTS="PiperVietnameseTTS"
+  PERSONA="${PERSONA:-vi}"
+  LANG_CODE="${LANG_CODE:-vi}"
+fi
 
 [ -n "$PERSONA" ]   && export XZ_ACTIVE_PERSONA="$PERSONA"
 [ -n "$LANG_CODE" ] && export XZ_ASR_LANGUAGE="$LANG_CODE"
@@ -28,13 +38,15 @@ done
 
 cd "$(dirname "$0")"
 
-# Canh bao neu VOICEVOX (chay o Windows host) chua len -> TTS se loi
-WINHOST=$(ip route 2>/dev/null | awk '/default/{print $3; exit}')
-if [ -n "$WINHOST" ] && ! curl -sf "http://$WINHOST:50021/version" >/dev/null 2>&1; then
-  echo "[!] VOICEVOX (:50021) chua thay o $WINHOST -> TTS se loi."
-  echo "    Bat o Windows: Start-Process run.exe --host 0.0.0.0 --port 50021 (trong thu muc voicevox)."
+# Canh bao neu VOICEVOX chua len (chi khi KHONG phai tieng Viet - Piper khong can VOICEVOX)
+if [ "${VIETNAMESE:-0}" != 1 ]; then
+  WINHOST=$(ip route 2>/dev/null | awk '/default/{print $3; exit}')
+  if [ -n "$WINHOST" ] && ! curl -sf "http://$WINHOST:50021/version" >/dev/null 2>&1; then
+    echo "[!] VOICEVOX (:50021) chua thay o $WINHOST -> TTS se loi."
+    echo "    Bat o Windows: Start-Process run.exe --host 0.0.0.0 --port 50021 (trong thu muc voicevox)."
+  fi
 fi
 
-echo "=== Bat server | persona=${PERSONA:-<config>} lang=${LANG_CODE:-<config>} speaker=${SPEAKER:-<config>} ==="
+echo "=== Bat server | persona=${PERSONA:-<config>} lang=${LANG_CODE:-<config>} asr=${XZ_SELECTED_ASR:-<config>} tts=${XZ_SELECTED_TTS:-<config>} ==="
 echo "    (Ctrl-C de dung. Log hien ngay duoi day.)"
 exec /home/tuanp/miniconda3/bin/conda run --no-capture-output -n xz python -u app.py

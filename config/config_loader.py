@@ -55,6 +55,12 @@ def _apply_env_overrides(config):
       XZ_ASR_LANGUAGE=<ma>     -> doi ngon ngu NGHE (ASR): ja/en/zh/ko/yue/auto
       XZ_TTS_SPEAKER=<so>      -> doi giong VOICEVOX
     """
+    asr = os.environ.get("XZ_SELECTED_ASR")
+    if asr:
+        config.setdefault("selected_module", {})["ASR"] = asr
+    tts = os.environ.get("XZ_SELECTED_TTS")
+    if tts:
+        config.setdefault("selected_module", {})["TTS"] = tts
     persona = os.environ.get("XZ_ACTIVE_PERSONA")
     if persona:
         config["active_persona"] = persona
