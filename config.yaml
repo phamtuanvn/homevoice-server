@@ -106,38 +106,12 @@ wakeup_words:
   - "小冰小冰"
 # MCP接入点地址，地址格式为：ws://你的mcp接入点ip或者域名:端口号/mcp/?token=你的token
 # 详细教程 https://github.com/xinnan-tech/xiaozhi-esp32-server/blob/main/docs/mcp-endpoint-integration.md
-mcp_endpoint: 你的接入点 websocket地址
-# 插件的基础配置
+mcp_endpoint: your_mcp_websocket_endpoint
+# Plugin config. Cac plugin gia (get_weather=qweather, get_news=chinanews/newsnow,
+# home_assistant, play_music) da bi go trong ban tu chu nay. Chi giu plugin sach:
+# get_time, get_weather_local (Open-Meteo), set_reminder, handle_exit_intent.
 plugins:
-  # 获取天气插件的配置，这里填写你的api_key
-  # 这个密钥是项目共用的key，用多了可能会被限制
-  # 想稳定一点就自行申请替换，每天有1000次免费调用
-  # 申请地址：https://console.qweather.com/#/apps/create-key/over
-  # 申请后通过这个链接可以找到自己的apihost：https://console.qweather.com/setting?lang=zh
-  get_weather: {"api_host":"mj7p3y7naa.re.qweatherapi.com", "api_key": "a861d0d5e7bf4ee1a83d9a9e4f96d4da", "default_location": "广州" }
-  # 获取新闻插件的配置，这里根据需要的新闻类型传入对应的url链接，默认支持社会、科技、财经新闻
-  # 更多类型的新闻列表查看 https://www.chinanews.com.cn/rss/
-  get_news_from_chinanews:
-    default_rss_url: "https://www.chinanews.com.cn/rss/society.xml"
-    society_rss_url: "https://www.chinanews.com.cn/rss/society.xml"
-    world_rss_url: "https://www.chinanews.com.cn/rss/world.xml"
-    finance_rss_url: "https://www.chinanews.com.cn/rss/finance.xml"
-  get_news_from_newsnow:
-    url: "https://newsnow.busiyi.world/api/s?id="
-    news_sources: "澎湃新闻;百度热搜;财联社"
-  home_assistant:
-    devices:
-      - 客厅,玩具灯,switch.cuco_cn_460494544_cp1_on_p_2_1
-      - 卧室,台灯,switch.iot_cn_831898993_socn1_on_p_2_1
-    base_url: http://homeassistant.local:8123
-    api_key: 你的home assistant api访问令牌
-  play_music:
-    music_dir: "./music"  # 音乐文件存放路径，将从该目录及子目录下搜索音乐文件
-    music_ext: # 音乐文件类型，p3格式效率最高
-      - ".mp3"
-      - ".wav"
-      - ".p3"
-    refresh_time: 300 # 刷新音乐列表的时间间隔，单位为秒
+  {}
 
 # 声纹识别配置
 voiceprint:
@@ -180,12 +154,13 @@ selected_module:
   VAD: SileroVAD
   # 语音识别模块，默认使用FunASR本地模型
   ASR: FunASR
-  # 将根据配置名称对应的type调用实际的LLM适配器
-  LLM: ChatGLMLLM
-  # 视觉语言大模型
+  # LLM mac dinh cho ban tu chu: OllamaLLM (chay local, offline, khong can key).
+  # Muon dung Claude (chat luong cao hon, tra phi): doi thanh ClaudeLLM + dan api_key o block ben duoi.
+  LLM: OllamaLLM
+  # Vision LLM - chi khoi tao khi co manager-api (khong dung o day). De inert.
   VLLM: ChatGLMVLLM
-  # TTS将根据配置名称对应的type调用实际的TTS适配器
-  TTS: EdgeTTS
+  # TTS mac dinh: VoiceVoxTTS (chay local, giong tieng Nhat).
+  TTS: VoiceVoxTTS
   # 记忆模块，默认不开启记忆；如果想使用超长记忆，推荐使用mem0ai；如果注重隐私，请使用本地的mem_local_short
   Memory: nomem
   # 意图识别模块开启后，可以播放音乐、控制音量、识别退出指令。
@@ -207,7 +182,7 @@ Intent:
     # 配备意图识别独立的思考模型
     # 如果这里不填，则会默认使用selected_module.LLM的模型作为意图识别的思考模型
     # 如果你的不想使用selected_module.LLM意图识别，这里最好使用独立的LLM作为意图识别，例如使用免费的ChatGLMLLM
-    llm: ChatGLMLLM
+    llm: OllamaLLM
     # plugins_func/functions下的模块，可以通过配置，选择加载哪个模块，加载后对话支持相应的function调用
     # 系统默认已经记载"handle_exit_intent(退出识别)"、"play_music(音乐播放)"插件，请勿重复加载
     # 下面是加载查天气、角色切换、加载查新闻的插件示例
@@ -248,7 +223,7 @@ Memory:
     # 配备记忆存储独立的思考模型
     # 如果这里不填，则会默认使用selected_module.LLM的模型作为意图识别的思考模型
     # 如果你的不想使用selected_module.LLM记忆存储，这里最好使用独立的LLM作为意图识别，例如使用免费的ChatGLMLLM
-    llm: ChatGLMLLM
+    llm: OllamaLLM
 
 ASR:
   FunASR:
@@ -447,6 +422,14 @@ LLM:
     type: ollama
     model_name: qwen2.5 #  使用的模型名称，需要预先使用ollama pull下载
     base_url: http://localhost:11434  # Ollama服务地址
+  # ClaudeLLM (Anthropic) - opt-in, chat luong cao + goi tool dang tin, tra phi theo luot.
+  # Provider tu viet o core/providers/llm/claude/claude.py. De DUNG: dan api_key + doi
+  # selected_module.LLM -> ClaudeLLM. Anthropic KHONG train tren du lieu API -> rieng tu.
+  ClaudeLLM:
+    type: claude
+    api_key: "your_anthropic_api_key"
+    model_name: "claude-haiku-4-5"
+    max_tokens: 1024
   DifyLLM:
     # 定义LLM API类型
     type: dify
@@ -539,7 +522,13 @@ VLLM:
     # 可在这里找到你的api key https://bailian.console.aliyun.com/?apiKey=1#/api-key
     api_key: 你的api_key
 TTS:
-  # 当前支持的type为edge、doubao，可自行适配
+  # VoiceVoxTTS: TTS local (chay VOICEVOX engine tren may), giong tieng Nhat. Mac dinh cua ban tu chu.
+  VoiceVoxTTS:
+    type: voicevox
+    url: http://127.0.0.1:50021
+    speaker: 3
+    speed: 1.0
+    output_dir: tmp/
   EdgeTTS:
     # 定义TTS API类型
     type: edge
