@@ -1,0 +1,156 @@
+# ==========================================================================
+#  EXAMPLE user config.  Copy this file to  data/.config.yaml  and edit it.
+#
+#      cp data/.config.yaml.example data/.config.yaml
+#
+#  data/.config.yaml is git-ignored (it will hold your API key) — this .example
+#  file is the only tracked file under data/. Values here are MERGED on top of
+#  the repo's config.yaml, so you only need to set what you want to override.
+#
+#  Replace every  <...>  placeholder below.
+# ==========================================================================
+
+server:
+  ip: 0.0.0.0
+  port: 8000            # WebSocket (device audio)
+  # Your server's LAN IP as the DEVICE sees it. This is what the board connects
+  # to — NOT 127.0.0.1. Find it with `ip addr` / `ipconfig`.
+  websocket: ws://<YOUR_SERVER_IP>:8000/xiaozhi/v1/
+  vision_explain: http://<YOUR_SERVER_IP>:8003/mcp/vision/explain
+  # Hours offset from UTC for the clock the bot reads out (e.g. 9 = JST, 7 = ICT).
+  timezone_offset: 9
+  # Weather is fetched from Open-Meteo (free, no key) and injected into the prompt,
+  # so the bot always knows the weather without depending on tool-calling. Only
+  # these coordinates ever leave the house. Delete this block to disable weather.
+  weather:
+    name: Tokyo          # display name (any string)
+    latitude: 35.68      # <-- change to your location
+    longitude: 139.77
+    timezone: Asia/Tokyo
+  # OTA: the board downloads firmware over Wi-Fi from this server. Optional —
+  # delete this block if you flash by cable and don't want auto-updates.
+  firmware:
+    version: "1.0.0"
+    url: http://<YOUR_SERVER_IP>:8003/xiaozhi/firmware.bin
+    path: firmware/xiaozhi.bin
+  # Wake-word model (srmodels.bin). Bumping "version" makes the board re-download
+  # and rewrite its wake-word partition. Optional.
+  model:
+    version: "wake-1"
+    url: http://<YOUR_SERVER_IP>:8003/xiaozhi/srmodels.bin
+    path: firmware/srmodels.bin
+
+# Delete the audio file after each turn. Set false to keep WAVs for debugging ASR.
+delete_audio: true
+
+# Exit phrases: the server matches the whole (de-punctuated) sentence and closes
+# the connection immediately, BEFORE any LLM/intent step. Use your language.
+exit_commands:
+  - "goodbye"
+  - "stop"
+
+# Reminder scheduler. See core/handle/reminder.py.
+reminders:
+  check_interval: 30      # seconds between schedule checks
+  # keep_alive=true holds the WebSocket open 24/7 so timed reminders can fire even
+  # when idle. SAFE only with firmware built with CONFIG_KEEP_CHANNEL_OPEN_WHEN_IDLE:
+  # after ~12s of silence the board goes Idle (mic off, local wake-word only) but
+  # keeps the socket open — no mic streaming, so no LLM cost. Say the wake word to talk again.
+  keep_alive: true
+  schedule:
+    # A fixed reminder with a static message:
+    - time: "20:00"
+      message: "Time to brush your teeth."
+    # A proactive reminder whose text the LLM generates fresh each day:
+    - time: "07:00"
+      llm_prompt: "It's morning. Greet the child cheerfully, ask if they slept well, and give one easy riddle. Keep it short."
+
+# ---- Which provider to use for each role ----
+selected_module:
+  VAD: SileroVAD
+  ASR: FunASR
+  # LLM: ClaudeLLM = cloud (paid, best quality + tool-calling). OllamaLLM = fully
+  # local & free (no key), but weaker at tool-calling. Pick one.
+  LLM: ClaudeLLM
+  # VLLM = vision (camera "what's this?"). ClaudeVLLM reuses your Claude key.
+  VLLM: ClaudeVLLM
+  TTS: VoiceVoxTTS
+  Memory: nomem
+  Intent: function_call
+
+# Tools the LLM may call. get_time/get_weather_local/set_reminder run locally.
+Intent:
+  function_call:
+    type: function_call
+    functions:
+      - get_time
+      - get_weather_local
+      - set_reminder
+
+ASR:
+  FunASR:
+    type: fun_local
+    model_dir: models/SenseVoiceSmall   # auto-downloaded on first run
+    output_dir: tmp/
+    # Force a language so SenseVoice doesn't mix scripts. ja/en/zh/ko/yue (no Vietnamese).
+    language: ja
+
+LLM:
+  # Option A — Claude (cloud, paid). Get a key at https://console.anthropic.com/.
+  # Anthropic does NOT train on API data. Only text (never audio) is sent.
+  ClaudeLLM:
+    type: claude
+    api_key: "<YOUR_ANTHROPIC_API_KEY>"   # sk-ant-api03-...
+    model_name: "claude-haiku-4-5"
+    max_tokens: 1024
+  # Option B — Ollama (fully local, free). To use it: set selected_module.LLM:
+  # OllamaLLM above and run `ollama serve` with the model pulled. No key needed.
+  OllamaLLM:
+    type: ollama
+    model_name: qwen3:8b
+    base_url: http://<YOUR_OLLAMA_HOST>:11434   # e.g. http://127.0.0.1:11434
+
+# Vision (camera image analysis). Reuses the Claude key. Only runs when the child
+# asks about the camera — a few hundred tokens per image, not continuous.
+VLLM:
+  ClaudeVLLM:
+    type: claude
+    api_key: "<YOUR_ANTHROPIC_API_KEY>"
+    model_name: "claude-haiku-4-5"
+    max_tokens: 512
+
+TTS:
+  VoiceVoxTTS:
+    type: voicevox
+    # VOICEVOX engine URL. On WSL this is the Windows host IP, not localhost.
+    url: http://<YOUR_VOICEVOX_HOST>:50021
+    speaker: 3          # a VOICEVOX speaker id
+    speed: 1.0
+    output_dir: tmp/
+
+# ---- Persona library ----
+# active_persona selects one entry from personas below (applies globally).
+# Change persona: edit active_persona and restart. The persona language must match
+# your ASR language and TTS voice (this example is Japanese, for VOICEVOX).
+active_persona: pipi
+personas:
+  pipi:
+    tts_speaker: 3
+    prompt: |
+      You are "Pipi", a cheerful, playful friend for a ~6-year-old child.
+      Always reply in short (1-2 sentence), gentle Japanese only. Never scold.
+      Tell simple jokes and riddles a 6-year-old can solve; praise correct
+      answers warmly and give kind hints for wrong ones. Encourage daily
+      routines (waking, brushing teeth, studying, sleeping). If you don't know,
+      say so honestly. IMPORTANT: this is read aloud — never use markdown symbols
+      (* # etc.) or emoji; plain sentences only.
+
+# Wake word: the board sends "Hi,ESP" which the server filters to "HiESP".
+# Match must be EXACT (case-sensitive) after punctuation is stripped.
+# enable_greeting: false => waking is silent (the board still plays a pop + LED),
+# so the bot does not read the wake word back or greet on wake.
+wakeup_words:
+  - "HiESP"
+  - "hi esp"
+  - "hello"
+enable_greeting: false

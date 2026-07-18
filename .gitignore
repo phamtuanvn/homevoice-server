@@ -1,18 +1,20 @@
-# Bi mat & du lieu runtime (KHONG BAO GIO commit)
-# data/.config.yaml chua Anthropic API key; reminders_dynamic.json la state runtime
-data/
+# Secrets & runtime data (NEVER commit).
+# data/.config.yaml holds your Anthropic API key; reminders_dynamic.json is runtime state.
+# Everything under data/ is ignored EXCEPT the tracked example config below.
+data/*
+!data/.config.yaml.example
 
-# Model weights lon (FunASR ~900MB)
+# Large model weights (FunASR ~900MB, auto-downloaded on first run)
 models/
 
-# Log / scratch
+# Logs / scratch
 tmp/
 *.log
 
-# Artifact OTA phat cho board (build tu firmware repo)
+# OTA artifact served to the board (built from the firmware repo)
 firmware/*.bin
 
-# Nhac mau (mp3 tieng Trung, plugin play_music khong dung)
+# Sample music (upstream mp3s; play_music plugin is removed)
 music/
 
 # Python
@@ -23,6 +25,6 @@ __pycache__/
 venv/
 *.egg-info/
 
-# Backup / ban ghi test
+# Backups / test recordings
 *.bak
 *.wav
