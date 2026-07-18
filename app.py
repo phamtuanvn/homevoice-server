@@ -104,7 +104,7 @@ async def main():
         "======= The address above is a WebSocket URL; do not open it in a browser ======="
     )
     logger.bind(tag=TAG).info(
-        "To test the WebSocket, open test/test_page.html in a browser"
+        "Point a device (or a WebSocket client) at the address above to connect"
     )
     logger.bind(tag=TAG).info(
         "=============================================================\n"

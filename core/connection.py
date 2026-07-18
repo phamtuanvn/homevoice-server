@@ -186,7 +186,7 @@ class ConnectionHandler:
                     self.headers["device-id"] = query_params["device-id"][0]
                     self.headers["client-id"] = query_params["client-id"][0]
                 else:
-                    await ws.send("端口正常，如需测试连接，请使用test_page.html")
+                    await ws.send("WebSocket port is up. Connect a device with a device-id query param.")
                     await self.close(ws)
                     return
             real_ip = self.headers.get("x-real-ip") or self.headers.get(
