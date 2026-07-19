@@ -118,7 +118,16 @@ class LLMProvider(LLMProviderBase):
             "messages": messages,
         }
         if system:
-            kw["system"] = system
+            # Prompt caching: danh dau system prompt (persona + thoi tiet + ngay gio + rule +
+            # tools dung truoc no) la "ephemeral" -> Anthropic cache prefix nay, cac luot sau
+            # trong ~5 phut / cung 1 hoi thoai KHONG tinh lai token input (~90% re hon).
+            kw["system"] = [
+                {
+                    "type": "text",
+                    "text": system,
+                    "cache_control": {"type": "ephemeral"},
+                }
+            ]
         return kw
 
     def response(self, session_id, dialogue, **kwargs):

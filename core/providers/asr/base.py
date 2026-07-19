@@ -167,11 +167,24 @@ class ASRProviderBase(ABC):
             # 检查文本长度
             text_len, _ = remove_punctuation_and_length(raw_text)
             self.stop_ws_connection()
-            
-            if text_len > 0:
+
+            # Loc cau qua ngan truoc khi goi LLM: nhieu mic / wake-word misfire thuong bi ASR
+            # phien thanh 1 ky tu vo nghia ("あ", "そ"...) -> moi lan lai goi Claude = dot tien.
+            # Tu Nhat co nghia toi thieu 2 ky tu (はい/うん/なに). Cho phep chinh qua config.
+            min_len = 2
+            try:
+                min_len = int(getattr(conn, "config", {}).get("asr_min_text_length", 2))
+            except Exception:
+                min_len = 2
+
+            if 0 < text_len < min_len:
+                logger.bind(tag=TAG).info(
+                    f"Bo qua ASR qua ngan ({text_len} ky tu), khong goi LLM: {raw_text}"
+                )
+            elif text_len >= min_len:
                 # 构建包含说话人信息的JSON字符串
                 enhanced_text = self._build_enhanced_text(raw_text, speaker_name)
-                
+
                 # 使用自定义模块进行上报
                 await startToChat(conn, enhanced_text)
                 enqueue_asr_report(conn, enhanced_text, asr_audio_task)
