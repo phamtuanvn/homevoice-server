@@ -141,10 +141,12 @@ async def reminder_scheduler(conn):
                 key = (r["id"], minute_key)
                 if key in fired:
                     continue
-                fired.add(key)
                 if _board_busy(conn):
+                    # KHONG mark fired: board ranh lai trong cung phut nay se duoc thu lai
+                    # (vong lap ~moi check_interval giay). Chi mark fired khi thuc su thu doc.
                     logger.bind(tag=TAG).info(f"reminder {r['time']}: board dang ban, bo qua lan nay")
                     continue
+                fired.add(key)
                 # Co llm_prompt -> LLM tu sinh cau (tuoi moi); khong thi doc message co dinh
                 text = r.get("message")
                 if r.get("llm_prompt"):
