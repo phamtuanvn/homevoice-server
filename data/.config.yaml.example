@@ -98,9 +98,14 @@ ASR:
 LLM:
   # Option A — Claude (cloud, paid). Get a key at https://console.anthropic.com/.
   # Anthropic does NOT train on API data. Only text (never audio) is sent.
+  # Recommended: don't put the real key here. Instead create data/.env (gitignored,
+  # never committed) with `export XZ_ANTHROPIC_API_KEY="sk-ant-..."` — start.sh and
+  # restart.sh source it automatically and config_loader injects it into both
+  # LLM.ClaudeLLM.api_key and VLLM.ClaudeVLLM.api_key below. Leave the placeholder
+  # here as a fallback only if you're not using the env var.
   ClaudeLLM:
     type: claude
-    api_key: "<YOUR_ANTHROPIC_API_KEY>"   # sk-ant-api03-...
+    api_key: "<YOUR_ANTHROPIC_API_KEY>"   # sk-ant-api03-... (or use XZ_ANTHROPIC_API_KEY, see above)
     model_name: "claude-haiku-4-5"
     max_tokens: 1024
   # Option B — Ollama (fully local, free). To use it: set selected_module.LLM:

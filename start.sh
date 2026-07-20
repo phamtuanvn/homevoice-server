@@ -49,6 +49,9 @@ fi
 
 cd "$(dirname "$0")"
 
+# Secrets (XZ_ANTHROPIC_API_KEY...) live in data/.env, gitignored - not this script.
+[ -f data/.env ] && . data/.env
+
 # Canh bao neu VOICEVOX chua len (chi khi KHONG dung Piper - Vietnamese/Oracle khong can VOICEVOX)
 if [ "${VIETNAMESE:-0}" != 1 ] && [ "${ORACLE:-0}" != 1 ]; then
   WINHOST=$(ip route 2>/dev/null | awk '/default/{print $3; exit}')

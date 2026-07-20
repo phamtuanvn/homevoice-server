@@ -21,6 +21,8 @@ sleep 2
 
 # 2. Start detached
 cd "$DIR" || { echo "server dir not found: $DIR"; exit 1; }
+# Secrets (XZ_ANTHROPIC_API_KEY...) live in data/.env, gitignored - not this script.
+[ -f data/.env ] && . data/.env
 nohup "$CONDA" run --no-capture-output -n "$ENV" python -u app.py \
   </dev/null > "$LOG" 2>&1 &
 disown

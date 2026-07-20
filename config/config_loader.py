@@ -50,11 +50,20 @@ def load_config():
 
 
 def _apply_env_overrides(config):
-    """Override nhanh khi bat server (script start.sh set cac bien nay):
-      XZ_ACTIVE_PERSONA=<ten>  -> doi tinh cach (personas)
-      XZ_ASR_LANGUAGE=<ma>     -> doi ngon ngu NGHE (ASR): ja/en/zh/ko/yue/auto
-      XZ_TTS_SPEAKER=<so>      -> doi giong VOICEVOX
+    """Override nhanh khi bat server (script start.sh/restart.sh set cac bien nay,
+    doc tu data/.env - xem data/.config.yaml.example):
+      XZ_ACTIVE_PERSONA=<ten>     -> doi tinh cach (personas)
+      XZ_ASR_LANGUAGE=<ma>        -> doi ngon ngu NGHE (ASR): ja/en/zh/ko/yue/auto
+      XZ_TTS_SPEAKER=<so>         -> doi giong VOICEVOX
+      XZ_ANTHROPIC_API_KEY=<key>  -> api_key cho LLM.ClaudeLLM + VLLM.ClaudeVLLM (khong
+                                      luu key plaintext trong data/.config.yaml nua)
     """
+    anthropic_key = os.environ.get("XZ_ANTHROPIC_API_KEY")
+    if anthropic_key:
+        if "ClaudeLLM" in (config.get("LLM") or {}):
+            config["LLM"]["ClaudeLLM"]["api_key"] = anthropic_key
+        if "ClaudeVLLM" in (config.get("VLLM") or {}):
+            config["VLLM"]["ClaudeVLLM"]["api_key"] = anthropic_key
     asr = os.environ.get("XZ_SELECTED_ASR")
     if asr:
         config.setdefault("selected_module", {})["ASR"] = asr
