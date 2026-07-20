@@ -11,6 +11,10 @@ class TTSProvider(TTSProviderBase):
       url: http://172.27.144.1:50021   # VOICEVOX engine tren Windows host
       speaker: 3                        # 3=Zundamon normal, 1=amaama, 2=Metan...
       speed: 1.0
+      volume: 1.0   # volumeScale cua VOICEVOX (>1.0 = to hon). Mac dinh VOICEVOX chi
+                     # dung ~43% bien do toi da -> 2.0 (~+6dB) da do khong vo tieng
+                     # (0 mau clip / 59392). Firmware volume 100% la unity gain, KHONG
+                     # con khuech dai duoc nua -> tang o day thay vi o board.
       output_dir: tmp/
     """
 
@@ -19,6 +23,7 @@ class TTSProvider(TTSProviderBase):
         self.url = config.get("url", "http://127.0.0.1:50021").rstrip("/")
         self.speaker = int(config.get("speaker", 3))
         self.speed = float(config.get("speed", 1.0))
+        self.volume = float(config.get("volume", 1.0))
         self.audio_file_type = config.get("format", "wav")
 
     def generate_filename(self, extension=".wav"):
@@ -37,6 +42,7 @@ class TTSProvider(TTSProviderBase):
             q.raise_for_status()
             query = q.json()
             query["speedScale"] = self.speed
+            query["volumeScale"] = self.volume
             s = requests.post(
                 f"{self.url}/synthesis",
                 params={"speaker": self.speaker},

@@ -256,6 +256,13 @@ TTS:
     model_path: models/piper/vi_VN-vais1000-medium.onnx
     speed: 1.0
     output_dir: tmp/
+  # --- Piper local TTS: noi tieng Anh (offline, mien phi). Dung cho persona nguoi lon (vd oracle). ---
+  # Tai giong: python -m piper.download_voices en_US-ljspeech-high --data-dir models/piper
+  PiperEnglishTTS:
+    type: piper
+    model_path: models/piper/en_US-ljspeech-high.onnx
+    speed: 1.0
+    output_dir: tmp/
 
 # --- [vietnamese branch] persona tieng Viet (dung voi active_persona: vi) ---
 personas:
