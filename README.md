@@ -1,103 +1,52 @@
-# Local Voice Assistant Server (autonomous fork)
+# HomeVoice Server
 
-A privacy-hardened, dependency-slimmed fork of
-[xiaozhi-esp32-server](https://github.com/xinnan-tech/xiaozhi-esp32-server) for running a
-**fully local** voice assistant that talks to an ESP32(-S3) device over WebSocket.
+**Local-first** voice-assistant server for ESP32 boards. Runs on your PC/LAN:
+FunASR (ASR) + Silero (VAD) + VOICEVOX or Piper (TTS) + Ollama or optional Claude (LLM text only).
 
-The goal of this fork: an **open, auditable server with no Chinese cloud services, no telemetry,
-and no baked-in third-party keys** — while keeping the proven audio/LLM pipeline of the original.
+Companion firmware: **[homevoice-esp32](https://github.com/YOUR_GITHUB_USER/homevoice-esp32)**.
 
-## Clean stack
+Forked from [xiaozhi-esp32-server](https://github.com/xinnan-tech/xiaozhi-esp32-server) (MIT),
+slimmed for privacy (no China cloud providers, no chat upload, no manager console).
+
+## Docs
+
+| Guide | Contents |
+|-------|----------|
+| [Getting started](docs/GETTING_STARTED.md) | Install from zero (host + link to board) |
+| [Hardware](docs/HARDWARE.md) | What you need on the desk |
+| [Hardware / network setup](docs/HARDWARE_SETUP.md) | LAN IP, firewall, WSL notes |
+| [Architecture](docs/ARCHITECTURE.md) | Pipeline diagram |
+| [OTA](docs/OTA.md) | Serve firmware & wake-word model |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | ASR garbage, reminders, TTS, IP drift |
+| [Vietnamese branch](VIETNAMESE.md) | Optional VI ASR/TTS loop |
+
+## Default stack
 
 | Role | Default | Notes |
 |------|---------|-------|
-| ASR  | **FunASR** (local) | speech-to-text on-device, no cloud |
-| TTS  | **VOICEVOX** (local) | runs the VOICEVOX engine on the host |
-| LLM  | **Ollama** (local, default) | offline; `ClaudeLLM` is an opt-in for higher quality |
-| VAD  | **Silero** (local) | voice activity detection |
+| ASR | FunASR / SenseVoice (local) | ~900 MB model (auto-download) |
+| TTS | VOICEVOX (local) | Japanese; bind `0.0.0.0:50021` |
+| LLM | **Ollama** (local) | Opt-in `ClaudeLLM` for higher quality (text only leaves the LAN) |
+| VAD | Silero (local) | |
 
-The only outbound network call in the default setup is to your **local Ollama**. If you opt in to
-`ClaudeLLM`, text (not audio) goes to the Anthropic API — Anthropic does not train on API data.
-
-## What was removed vs. upstream
-
-Compared to the original project this fork **deletes**, not just disables:
-
-- **`manager-api` + `manager-web` console** (the backend that chat/telemetry upload targets).
-- **Chat-history upload / telemetry** — `reportHandle.report()` is hard-disabled at the single
-  choke-point, so text/audio can never be uploaded even if a `manager-api` block is configured.
-- **~30 unused cloud providers** (Aliyun / Volcengine / Tencent / Baidu / ByteDance ASR & TTS,
-  ChatGLM / Qwen / DeepSeek / Coze / Dify LLM, …). Kept: FunASR, VOICEVOX, Claude, Ollama, Silero.
-- **China-centric plugins** — news (chinanews/newsnow), Chinese weather (qweather + IP-whois),
-  Home Assistant, music. Kept: `get_time`, `get_weather_local` (Open-Meteo), `set_reminder`,
-  `handle_exit_intent`.
-- A **real qweather API key** that upstream ships baked into `config.yaml`.
-
-## Extra feature: reminder scheduler
-
-`core/handle/reminder.py` lets the server push a spoken reminder to the device at a scheduled time
-(fixed schedule in config, or set by voice via the `set_reminder` tool). See `data/.config.yaml`
-`reminders:` block. Requires firmware that keeps the audio channel open while idle.
-
-## Requirements
-
-This is the **server** half. You also need the companion **firmware** flashed onto a board, plus a
-couple of external services the repo cannot bundle:
-
-| What | Why | Notes |
-|------|-----|-------|
-| A device running the firmware | the mic/speaker endpoint | ESP32-S3 + I2S mic (INMP441) + I2S amp (MAX98357). See the firmware repo. |
-| Python 3.10+ | runs this server | a virtualenv or conda env is recommended |
-| **VOICEVOX engine** | text-to-speech | separate ~1 GB app, exposes `:50021`. Japanese voices. (Swap the TTS provider for another engine if you prefer.) |
-| An **LLM** | the "brain" | either an **Anthropic API key** (`ClaudeLLM`, paid, best quality) **or** local **Ollama** (`OllamaLLM`, free, no key) |
-| FunASR model | speech-to-text | ~900 MB, **auto-downloads** on first run — nothing to do |
-
-The default pipeline is fully local except the LLM. With `OllamaLLM` selected, **nothing leaves your
-network**. With `ClaudeLLM`, only text (never audio) goes to Anthropic.
-
-## Installation
+## Quick start
 
 ```bash
-# 1. Get the code
-git clone <this-repo-url> && cd xiaozhi-server
-
-# 2. Python deps (use a venv/conda env)
+git clone https://github.com/YOUR_GITHUB_USER/homevoice-server.git
+cd homevoice-server
+python3.10 -m venv .venv && source .venv/bin/activate   # or conda
 pip install -r requirements.txt
-
-# 3. Create your config from the example, then edit it
 cp data/.config.yaml.example data/.config.yaml
-#   -> set <YOUR_SERVER_IP>, your LLM (Claude key or Ollama), VOICEVOX host,
-#      weather coordinates, timezone, wake word, persona language.
-
-# 4. Start the external services
-#    - VOICEVOX engine on :50021  (must bind 0.0.0.0 so the server can reach it)
-#    - Ollama on :11434           (only if you chose OllamaLLM)
-
-# 5. Run the server
+# edit: <YOUR_SERVER_IP>, LLM, VOICEVOX host, timezone, weather, persona
+# start VOICEVOX on :50021 and (if local LLM) Ollama on :11434
 python app.py
+# or: ./start.sh
 ```
 
-On start you should see the OTA / vision / WebSocket addresses printed. Point the board's server
-address at the WebSocket URL. Say the wake word ("Hi, ESP" by default) and talk.
+Point the board’s `CONFIG_OTA_URL` at `http://<YOUR_SERVER_IP>:8003/xiaozhi/ota/`.
 
-## Configuration
+**Never commit** `data/.config.yaml` (API keys). Only `data/.config.yaml.example` is tracked.
 
-Everything is driven by `data/.config.yaml` (your copy of the example), merged over the tracked
-`config.yaml` defaults. The example file documents every field inline. The choices you'll most
-likely change:
+## License & attribution
 
-- **`selected_module.LLM`** — `ClaudeLLM` (cloud) vs `OllamaLLM` (local).
-- **`server.weather` / `timezone_offset`** — your location and clock.
-- **`active_persona` + `personas`** — the bot's character. The persona language must match your
-  ASR `language` and TTS voice (the example ships a Japanese persona for VOICEVOX).
-- **`wakeup_words`** — must exactly match what the firmware sends after punctuation stripping.
-- **`reminders.schedule`** — timed spoken reminders.
-
-`data/` (except this one example), `models/`, `tmp/`, and `firmware/*.bin` are git-ignored
-(secrets, weights, artifacts) — never commit your real `data/.config.yaml`.
-
-## Credits & license
-
-Forked from **xiaozhi-esp32-server** (© 2025 xinnan-tech, MIT). This fork is MIT-licensed; see
-[LICENSE](LICENSE). Wake-word (esp-sr) and the ESP-IDF audio stack on the device side are
-Espressif components and run entirely on-device.
+MIT. Based on xiaozhi-esp32-server by xinnan-tech. Not affiliated with Freenove or Xiaozhi commercial services.

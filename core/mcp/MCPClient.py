@@ -81,30 +81,30 @@ class MCPClient:
         return await asyncio.wrap_future(fut)
 
     def is_connected(self) -> bool:
-        """检查MCP客户端是否连接正常
+"""Check whether the MCP client is connected properly
 
         Returns:
-            bool: 如果客户端已连接并正常工作，返回True，否则返回False
+bool: Returns True if the client is connected and working normally, otherwise returns False
         """
-        # 检查工作任务是否存在
+        # Check if the work task exists
         if self._worker_task is None:
             return False
             
-        # 检查工作任务是否已经完成或取消
+        # Check if a work task has been completed or canceled
         if self._worker_task.done():
             return False
             
-        # 检查会话是否存在
+        # Check if the session exists
         if self.session is None:
             return False
             
-        # 所有检查都通过，连接正常
+        # All checks passed and the connection is normal
         return True
 
     async def _worker(self):
         async with AsyncExitStack() as stack:
             try:
-                # 建立 StdioClient
+                # Create StdioClient
                 if "command" in self.config:
                     cmd = (
                         shutil.which("npx")
@@ -121,7 +121,7 @@ class MCPClient:
                         stdio_client(params)
                     )
                     read_stream, write_stream = stdio_r, stdio_w
-                # 建立SSEClient
+                # Create SSEClient
                 elif "url" in self.config:
                     if "API_ACCESS_TOKEN" in self.config:
                         headers = {
@@ -146,7 +146,7 @@ class MCPClient:
                 )
                 await self.session.initialize()
 
-                # 获取工具
+                # Get tools
                 self.tools = (await self.session.list_tools()).tools
                 for t in self.tools:
                     sanitized = sanitize_tool_name(t.name)
@@ -155,7 +155,7 @@ class MCPClient:
 
                 self._ready_evt.set()
 
-                # 挂起等待关闭
+                # pending shutdown
                 await self._shutdown_evt.wait()
 
             except Exception as e:

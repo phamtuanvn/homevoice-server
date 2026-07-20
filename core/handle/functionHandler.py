@@ -31,30 +31,30 @@ class FunctionHandler:
         func_names = []
         for func in self.functions_desc:
             func_names.append(func["function"]["name"])
-        # 打印当前支持的函数列表
+        # Print a list of currently supported functions
         self.conn.logger.bind(tag=TAG, session_id=self.conn.session_id).info(
-            f"当前支持的函数列表: {func_names}"
+            f"List of currently supported functions: {func_names}"
         )
         return func_names
 
     def get_functions(self):
-        """获取功能调用配置"""
+        """Get function call configuration"""
         return self.functions_desc
 
     def register_nessary_functions(self):
-        """注册必要的函数"""
+        """Register necessary functions"""
         self.function_registry.register_function("handle_exit_intent")
         self.function_registry.register_function("get_time")
         self.function_registry.register_function("get_lunar")
 
     def register_config_functions(self):
-        """注册配置中的函数,可以不同客户端使用不同的配置"""
+        """Register functions in configuration,Can use different configurations for different clients"""
         for func in self.config["Intent"][self.config["selected_module"]["Intent"]].get(
             "functions", []
         ):
             self.function_registry.register_function(func)
 
-        """home assistant需要初始化提示词"""
+        """home assistantNeed to initialize prompt word"""
         append_devices_to_prompt(self.conn)
 
     def get_function(self, name):
@@ -66,13 +66,13 @@ class FunctionHandler:
             funcItem = self.get_function(function_name)
             if not funcItem:
                 return ActionResponse(
-                    action=Action.NOTFOUND, result="没有找到对应的函数", response=""
+                    action=Action.NOTFOUND, result="No corresponding function found", response=""
                 )
             func = funcItem.func
             arguments = function_call_data["arguments"]
             arguments = json.loads(arguments) if arguments else {}
             self.conn.logger.bind(tag=TAG).debug(
-                f"调用函数: {function_name}, 参数: {arguments}"
+                f"call function: {function_name}, parameter: {arguments}"
             )
             if (
                 funcItem.type == ToolType.SYSTEM_CTL
@@ -85,9 +85,9 @@ class FunctionHandler:
                 return func(conn, **arguments)
             else:
                 return ActionResponse(
-                    action=Action.NOTFOUND, result="没有找到对应的函数", response=""
+                    action=Action.NOTFOUND, result="No corresponding function found", response=""
                 )
         except Exception as e:
-            self.conn.logger.bind(tag=TAG).error(f"处理function call错误: {e}")
+            self.conn.logger.bind(tag=TAG).error(f"deal withfunction callmistake: {e}")
 
         return None

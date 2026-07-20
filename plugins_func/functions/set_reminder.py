@@ -43,7 +43,7 @@ def set_reminder(conn, time: str = None, message: str = None):
         )
 
     # Chuan hoa HH:MM
-    m = re.match(r"^\s*(\d{1,2})[:：時]\s*(\d{1,2})?\s*$", str(time))
+m = re.match(r"^\s*(\d{1,2})[::time]\s*(\d{1,2})?\s*$", str(time))
     if m:
         hh = int(m.group(1))
         mm = int(m.group(2)) if m.group(2) else 0
