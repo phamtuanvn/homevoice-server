@@ -21,7 +21,7 @@ class FileLock:
                 return self.file
             except portalocker.LockException:
                 if time.time() - self.start_time > self.timeout:
-raise TimeoutError("Timeout to acquire file lock")
+                    raise TimeoutError("获取文件锁超时")
                 time.sleep(0.1)
 
     def __exit__(self, exc_type, exc_val, exc_tb):
@@ -35,19 +35,19 @@ class WakeupWordsConfig:
         self._ensure_directories()
         self._config_cache = None
         self._last_load_time = 0
-self._cache_ttl = 1 # Cache validity period (seconds)
-self._lock_timeout = 5 # File lock timeout (seconds)
+        self._cache_ttl = 1  # 缓存有效期（秒）
+        self._lock_timeout = 5  # 文件锁超时时间（秒）
 
     def _ensure_directories(self):
-        """Make sure the necessary directories exist"""
+        """确保必要的目录存在"""
         os.makedirs(os.path.dirname(self.config_file), exist_ok=True)
         os.makedirs(self.assets_dir, exist_ok=True)
 
     def _load_config(self) -> Dict:
-        """Load configuration files and use caching mechanism"""
+        """加载配置文件，使用缓存机制"""
         current_time = time.time()
 
-        # If the cache is valid, return to the cache directly
+        # 如果缓存有效，直接返回缓存
         if (
             self._config_cache is not None
             and current_time - self._last_load_time < self._cache_ttl
@@ -64,14 +64,14 @@ self._lock_timeout = 5 # File lock timeout (seconds)
                     self._last_load_time = current_time
                     return config
         except (TimeoutError, IOError) as e:
-print(f"Failed to load configuration file: {e}")
+            print(f"加载配置文件失败: {e}")
             return {}
         except Exception as e:
-print(f"An unknown error occurred while loading the configuration file: {e}")
+            print(f"加载配置文件时发生未知错误: {e}")
             return {}
 
     def _save_config(self, config: Dict):
-        """Save configuration to file, protected with file lock"""
+        """保存配置到文件，使用文件锁保护"""
         try:
             with open(self.config_file, "w") as f:
                 with FileLock(f, timeout=self._lock_timeout):
@@ -79,21 +79,21 @@ print(f"An unknown error occurred while loading the configuration file: {e}")
                     self._config_cache = config
                     self._last_load_time = time.time()
         except (TimeoutError, IOError) as e:
-print(f"Failed to save configuration file: {e}")
+            print(f"保存配置文件失败: {e}")
             raise
         except Exception as e:
-print(f"An unknown error occurred while saving the configuration file: {e}")
+            print(f"保存配置文件时发生未知错误: {e}")
             raise
 
     def get_wakeup_response(self, voice: str) -> Dict:
         voice = hashlib.md5(voice.encode()).hexdigest()
-        """Get wake word reply configuration"""
+        """获取唤醒词回复配置"""
         config = self._load_config()
 
         if not config or voice not in config:
             return None
 
-        # Check file size
+        # 检查文件大小
         file_path = config[voice]["file_path"]
         if not os.path.exists(file_path) or os.stat(file_path).st_size < (15 * 1024):
             return None
@@ -101,9 +101,9 @@ print(f"An unknown error occurred while saving the configuration file: {e}")
         return config[voice]
 
     def update_wakeup_response(self, voice: str, file_path: str, text: str):
-        """Update wake word reply configuration"""
+        """更新唤醒词回复配置"""
         try:
-            # Filter emojis
+            # 过滤表情符号
             filtered_text = re.sub(r'[\U0001F600-\U0001F64F\U0001F900-\U0001F9FF]', '', text)
             
             config = self._load_config()
@@ -116,25 +116,25 @@ print(f"An unknown error occurred while saving the configuration file: {e}")
             }
             self._save_config(config)
         except Exception as e:
-print(f"Failed to update wake word reply configuration: {e}")
+            print(f"更新唤醒词回复配置失败: {e}")
             raise
 
     def generate_file_path(self, voice: str) -> str:
-        """Generate the audio file path, using the hash value of voice as the file name"""
+        """生成音频文件路径，使用voice的哈希值作为文件名"""
         try:
-            # Generate hash value of voice
+            # 生成voice的哈希值
             voice_hash = hashlib.md5(voice.encode()).hexdigest()
             file_path = os.path.join(self.assets_dir, f"{voice_hash}.wav")
 
-            # If the file already exists, delete it first
+            # 如果文件已存在，先删除
             if os.path.exists(file_path):
                 try:
                     os.remove(file_path)
                 except Exception as e:
-print(f"Failed to delete existing audio file: {e}")
+                    print(f"删除已存在的音频文件失败: {e}")
                     raise
 
             return file_path
         except Exception as e:
-print(f"Failed to generate audio file path: {e}")
+            print(f"生成音频文件路径失败: {e}")
             raise

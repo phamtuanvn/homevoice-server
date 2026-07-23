@@ -81,30 +81,30 @@ class MCPClient:
         return await asyncio.wrap_future(fut)
 
     def is_connected(self) -> bool:
-"""Check whether the MCP client is connected properly
+        """检查MCP客户端是否连接正常
 
         Returns:
-bool: Returns True if the client is connected and working normally, otherwise returns False
+            bool: 如果客户端已连接并正常工作，返回True，否则返回False
         """
-        # Check if the work task exists
+        # 检查工作任务是否存在
         if self._worker_task is None:
             return False
             
-        # Check if a work task has been completed or canceled
+        # 检查工作任务是否已经完成或取消
         if self._worker_task.done():
             return False
             
-        # Check if the session exists
+        # 检查会话是否存在
         if self.session is None:
             return False
             
-        # All checks passed and the connection is normal
+        # 所有检查都通过，连接正常
         return True
 
     async def _worker(self):
         async with AsyncExitStack() as stack:
             try:
-                # Create StdioClient
+                # 建立 StdioClient
                 if "command" in self.config:
                     cmd = (
                         shutil.which("npx")
@@ -121,7 +121,7 @@ bool: Returns True if the client is connected and working normally, otherwise re
                         stdio_client(params)
                     )
                     read_stream, write_stream = stdio_r, stdio_w
-                # Create SSEClient
+                # 建立SSEClient
                 elif "url" in self.config:
                     if "API_ACCESS_TOKEN" in self.config:
                         headers = {
@@ -146,7 +146,7 @@ bool: Returns True if the client is connected and working normally, otherwise re
                 )
                 await self.session.initialize()
 
-                # Get tools
+                # 获取工具
                 self.tools = (await self.session.list_tools()).tools
                 for t in self.tools:
                     sanitized = sanitize_tool_name(t.name)
@@ -155,7 +155,7 @@ bool: Returns True if the client is connected and working normally, otherwise re
 
                 self._ready_evt.set()
 
-                # pending shutdown
+                # 挂起等待关闭
                 await self._shutdown_evt.wait()
 
             except Exception as e:

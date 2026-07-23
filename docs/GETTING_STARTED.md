@@ -1,12 +1,12 @@
 # Getting started (server)
 
 End-to-end with the board: also follow  
-[homevoice-esp32 Getting Started](https://github.com/YOUR_GITHUB_USER/homevoice-esp32/blob/master/docs/GETTING_STARTED.md).
+[homevoice-esp32 Getting Started](https://github.com/phamtuanvn/homevoice-esp32/blob/master/docs/GETTING_STARTED.md).
 
 ## 1. Clone & Python env
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USER/homevoice-server.git
+git clone https://github.com/phamtuanvn/homevoice-server.git
 cd homevoice-server
 python3.10 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
@@ -47,7 +47,7 @@ curl http://<LAN_IP>:8003/xiaozhi/ota/
 
 ## 5. Flash / configure the board
 
-Build [homevoice-esp32](https://github.com/YOUR_GITHUB_USER/homevoice-esp32) with  
+Build [homevoice-esp32](https://github.com/phamtuanvn/homevoice-esp32) with  
 `CONFIG_OTA_URL=http://<LAN_IP>:8003/xiaozhi/ota/`, flash once, provision Wi-Fi, say **Hi, ESP**.
 
 ## 6. Optional: Vietnamese

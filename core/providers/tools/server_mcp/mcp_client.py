@@ -1,4 +1,4 @@
-"""Server MCP client"""
+"""服务端MCP客户端"""
 
 from __future__ import annotations
 
@@ -20,13 +20,13 @@ TAG = __name__
 
 
 class ServerMCPClient:
-    """Server-side MCP client, used to connect and manage MCP services"""
+    """服务端MCP客户端，用于连接和管理MCP服务"""
 
     def __init__(self, config: Dict[str, Any]):
-"""Initialize the server MCP client
+        """初始化服务端MCP客户端
 
         Args:
-config: MCP service configuration dictionary
+            config: MCP服务配置字典
         """
         self.logger = setup_logging()
         self.config = config
@@ -36,12 +36,12 @@ config: MCP service configuration dictionary
         self._shutdown_evt = asyncio.Event()
 
         self.session: Optional[ClientSession] = None
-self.tools: List = [] # Original tool object
+        self.tools: List = []  # 原始工具对象
         self.tools_dict: Dict[str, Any] = {}
         self.name_mapping: Dict[str, str] = {}
 
     async def initialize(self):
-        """Initialize MCP client connection"""
+        """初始化MCP客户端连接"""
         if self._worker_task:
             return
 
@@ -51,11 +51,11 @@ self.tools: List = [] # Original tool object
         await self._ready_evt.wait()
 
         self.logger.bind(tag=TAG).info(
-f"The server MCP client is connected, available tools: {[name for name in self.name_mapping.values()]}"
+            f"服务端MCP客户端已连接，可用工具: {[name for name in self.name_mapping.values()]}"
         )
 
     async def cleanup(self):
-        """Clean up MCP client resources"""
+        """清理MCP客户端资源"""
         if not self._worker_task:
             return
 
@@ -63,26 +63,26 @@ f"The server MCP client is connected, available tools: {[name for name in self.n
         try:
             await asyncio.wait_for(self._worker_task, timeout=20)
         except (asyncio.TimeoutError, Exception) as e:
-self.logger.bind(tag=TAG).error(f"Server MCP client shutdown error: {e}")
+            self.logger.bind(tag=TAG).error(f"服务端MCP客户端关闭错误: {e}")
         finally:
             self._worker_task = None
 
     def has_tool(self, name: str) -> bool:
-"""Check whether the specified tool is included
+        """检查是否包含指定工具
 
         Args:
-name: tool name
+            name: 工具名称
 
         Returns:
-bool: whether to include this tool
+            bool: 是否包含该工具
         """
         return name in self.tools_dict
 
     def get_available_tools(self) -> List[Dict[str, Any]]:
-"""Get the definitions of all available tools
+        """获取所有可用工具的定义
 
         Returns:
-List[Dict[str, Any]]: tool definition list
+            List[Dict[str, Any]]: 工具定义列表
         """
         return [
             {
@@ -97,20 +97,20 @@ List[Dict[str, Any]]: tool definition list
         ]
 
     async def call_tool(self, name: str, args: dict) -> Any:
-"""Calling the specified tool
+        """调用指定工具
 
         Args:
-name: tool name
-args: tool parameters
+            name: 工具名称
+            args: 工具参数
 
         Returns:
-Any: tool execution result
+            Any: 工具执行结果
 
         Raises:
-RuntimeError: thrown when the client is not initialized
+            RuntimeError: 客户端未初始化时抛出
         """
         if not self.session:
-raise RuntimeError("Server MCP client is not initialized")
+            raise RuntimeError("服务端MCP客户端未初始化")
 
         real_name = self.name_mapping.get(name, name)
         loop = self._worker_task.get_loop()
@@ -123,31 +123,31 @@ raise RuntimeError("Server MCP client is not initialized")
         return await asyncio.wrap_future(fut)
 
     def is_connected(self) -> bool:
-"""Check whether the MCP client is connected properly
+        """检查MCP客户端是否连接正常
 
         Returns:
-bool: Returns True if the client is connected and working normally, otherwise returns False
+            bool: 如果客户端已连接并正常工作，返回True，否则返回False
         """
-        # Check if the work task exists
+        # 检查工作任务是否存在
         if self._worker_task is None:
             return False
 
-        # Check if a work task has been completed or canceled
+        # 检查工作任务是否已经完成或取消
         if self._worker_task.done():
             return False
 
-        # Check if the session exists
+        # 检查会话是否存在
         if self.session is None:
             return False
 
-        # All checks passed and the connection is normal
+        # 所有检查都通过，连接正常
         return True
 
     async def _worker(self):
-        """MCP client work coroutine"""
+        """MCP客户端工作协程"""
         async with AsyncExitStack() as stack:
             try:
-                # Create StdioClient
+                # 建立 StdioClient
                 if "command" in self.config:
                     cmd = (
                         shutil.which("npx")
@@ -165,7 +165,7 @@ bool: Returns True if the client is connected and working normally, otherwise re
                     )
                     read_stream, write_stream = stdio_r, stdio_w
 
-                # Create SSEClient
+                # 建立SSEClient
                 elif "url" in self.config:
                     if "API_ACCESS_TOKEN" in self.config:
                         headers = {
@@ -179,7 +179,7 @@ bool: Returns True if the client is connected and working normally, otherwise re
                     read_stream, write_stream = sse_r, sse_w
 
                 else:
-raise ValueError("MCP client configuration must contain 'command' or 'url'")
+                    raise ValueError("MCP客户端配置必须包含'command'或'url'")
 
                 self.session = await stack.enter_async_context(
                     ClientSession(
@@ -190,7 +190,7 @@ raise ValueError("MCP client configuration must contain 'command' or 'url'")
                 )
                 await self.session.initialize()
 
-                # Get tools
+                # 获取工具
                 self.tools = (await self.session.list_tools()).tools
                 for t in self.tools:
                     sanitized = sanitize_tool_name(t.name)
@@ -199,10 +199,10 @@ raise ValueError("MCP client configuration must contain 'command' or 'url'")
 
                 self._ready_evt.set()
 
-                # pending shutdown
+                # 挂起等待关闭
                 await self._shutdown_evt.wait()
 
             except Exception as e:
-self.logger.bind(tag=TAG).error(f"Server MCP client working coroutine error: {e}")
+                self.logger.bind(tag=TAG).error(f"服务端MCP客户端工作协程错误: {e}")
                 self._ready_evt.set()
                 raise

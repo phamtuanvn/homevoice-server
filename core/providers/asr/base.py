@@ -26,14 +26,14 @@ class ASRProviderBase(ABC):
     def __init__(self):
         pass
 
-    # Open audio channel
+    # 打开音频通道
     async def open_audio_channels(self, conn):
         conn.asr_priority_thread = threading.Thread(
             target=self.asr_text_priority_thread, args=(conn,), daemon=True
         )
         conn.asr_priority_thread.start()
 
-    # Process ASR audio in order
+    # 有序处理ASR音频
     def asr_text_priority_thread(self, conn):
         while not conn.stop_event.is_set():
             try:
@@ -47,11 +47,11 @@ class ASRProviderBase(ABC):
                 continue
             except Exception as e:
                 logger.bind(tag=TAG).error(
-f"Failed to process ASR text: {str(e)}, type: {type(e).__name__}, stack: {traceback.format_exc()}"
+                    f"处理ASR文本失败: {str(e)}, 类型: {type(e).__name__}, 堆栈: {traceback.format_exc()}"
                 )
                 continue
 
-    # receive audio
+    # 接收音频
     async def receive_audio(self, conn, audio, audio_have_voice):
         if conn.client_listen_mode == "auto" or conn.client_listen_mode == "realtime":
             have_voice = audio_have_voice
@@ -71,13 +71,13 @@ f"Failed to process ASR text: {str(e)}, type: {type(e).__name__}, stack: {traceb
             if len(asr_audio_task) > 15:
                 await self.handle_voice_stop(conn, asr_audio_task)
 
-    # Handling voice stops
+    # 处理语音停止
     async def handle_voice_stop(self, conn, asr_audio_task: List[bytes]):
-        """Parallel processing of ASR and voiceprint recognition"""
+        """并行处理ASR和声纹识别"""
         try:
             total_start_time = time.monotonic()
             
-            # Prepare audio data
+            # 准备音频数据
             if conn.audio_format == "pcm":
                 pcm_data = asr_audio_task
             else:
@@ -85,14 +85,14 @@ f"Failed to process ASR text: {str(e)}, type: {type(e).__name__}, stack: {traceb
             
             combined_pcm_data = b"".join(pcm_data)
             
-            # Prepare WAV data in advance
+            # 预先准备WAV数据
             wav_data = None
-            # Using a connected voiceprint recognition provider
+            # 使用连接的声纹识别提供者
             if conn.voiceprint_provider and combined_pcm_data:
                 wav_data = self._pcm_to_wav(combined_pcm_data)
             
             
-            # Define ASR tasks
+            # 定义ASR任务
             def run_asr():
                 start_time = time.monotonic()
                 try:
@@ -103,16 +103,16 @@ f"Failed to process ASR text: {str(e)}, type: {type(e).__name__}, stack: {traceb
                             self.speech_to_text(asr_audio_task, conn.session_id, conn.audio_format)
                         )
                         end_time = time.monotonic()
-logger.bind(tag=TAG).info(f"ASR time-consuming: {end_time - start_time:.3f}s")
+                        logger.bind(tag=TAG).info(f"ASR耗时: {end_time - start_time:.3f}s")
                         return result
                     finally:
                         loop.close()
                 except Exception as e:
                     end_time = time.monotonic()
-logger.bind(tag=TAG).error(f"ASR failed: {e}")
+                    logger.bind(tag=TAG).error(f"ASR失败: {e}")
                     return ("", None)
             
-            # Define the voiceprint recognition task
+            # 定义声纹识别任务
             def run_voiceprint():
                 if not wav_data:
                     return None
@@ -120,7 +120,7 @@ logger.bind(tag=TAG).error(f"ASR failed: {e}")
                     loop = asyncio.new_event_loop()
                     asyncio.set_event_loop(loop)
                     try:
-                        # Using a connected voiceprint recognition provider
+                        # 使用连接的声纹识别提供者
                         result = loop.run_until_complete(
                             conn.voiceprint_provider.identify_speaker(wav_data, conn.session_id)
                         )
@@ -128,10 +128,10 @@ logger.bind(tag=TAG).error(f"ASR failed: {e}")
                     finally:
                         loop.close()
                 except Exception as e:
-logger.bind(tag=TAG).error(f"Voiceprint recognition failed: {e}")
+                    logger.bind(tag=TAG).error(f"声纹识别失败: {e}")
                     return None
             
-            # Run in parallel using thread pool executors
+            # 使用线程池执行器并行运行
             parallel_start_time = time.monotonic()
             
             with concurrent.futures.ThreadPoolExecutor(max_workers=2) as thread_executor:
@@ -140,7 +140,7 @@ logger.bind(tag=TAG).error(f"Voiceprint recognition failed: {e}")
                 if conn.voiceprint_provider and wav_data:
                     voiceprint_future = thread_executor.submit(run_voiceprint)
                     
-                    # Wait for both threads to complete
+                    # 等待两个线程都完成
                     asr_result = asr_future.result(timeout=15)
                     voiceprint_result = voiceprint_future.result(timeout=15)
                     
@@ -150,52 +150,39 @@ logger.bind(tag=TAG).error(f"Voiceprint recognition failed: {e}")
                     results = {"asr": asr_result, "voiceprint": None}
             
             
-            # Processing results
+            # 处理结果
             raw_text, file_path = results.get("asr", ("", None))
             speaker_name = results.get("voiceprint", None)
             
-            # Record recognition results
+            # 记录识别结果
             if raw_text:
-logger.bind(tag=TAG).info(f"Recognize text: {raw_text}")
+                logger.bind(tag=TAG).info(f"识别文本: {raw_text}")
             if speaker_name:
-logger.bind(tag=TAG).info(f"Identify speaker: {speaker_name}")
+                logger.bind(tag=TAG).info(f"识别说话人: {speaker_name}")
             
-            # Performance monitoring
+            # 性能监控
             total_time = time.monotonic() - total_start_time
-logger.bind(tag=TAG).info(f"Total processing time: {total_time:.3f}s")
+            logger.bind(tag=TAG).info(f"总处理耗时: {total_time:.3f}s")
             
-            # Check text length
+            # 检查文本长度
             text_len, _ = remove_punctuation_and_length(raw_text)
             self.stop_ws_connection()
-
-            # Loc cau qua ngan truoc khi goi LLM: nhieu mic / wake-word misfire thuong bi ASR
-            # phien thanh 1 ky tu vo nghia ("あ", "そ"...) -> moi lan lai goi Claude = dot tien.
-            # Tu Nhat co nghia toi thieu 2 ky tu (はい/うん/なに). Cho phep chinh qua config.
-            min_len = 2
-            try:
-                min_len = int(getattr(conn, "config", {}).get("asr_min_text_length", 2))
-            except Exception:
-                min_len = 2
-
-            if 0 < text_len < min_len:
-                logger.bind(tag=TAG).info(
-                    f"Bo qua ASR qua ngan ({text_len} ky tu), khong goi LLM: {raw_text}"
-                )
-            elif text_len >= min_len:
-                # Construct a JSON string containing speaker information
+            
+            if text_len > 0:
+                # 构建包含说话人信息的JSON字符串
                 enhanced_text = self._build_enhanced_text(raw_text, speaker_name)
-
-                # Report using custom modules
+                
+                # 使用自定义模块进行上报
                 await startToChat(conn, enhanced_text)
                 enqueue_asr_report(conn, enhanced_text, asr_audio_task)
                 
         except Exception as e:
-logger.bind(tag=TAG).error(f"Failed to process voice stop: {e}")
+            logger.bind(tag=TAG).error(f"处理语音停止失败: {e}")
             import traceback
-logger.bind(tag=TAG).debug(f"Exception details: {traceback.format_exc()}")
+            logger.bind(tag=TAG).debug(f"异常详情: {traceback.format_exc()}")
 
     def _build_enhanced_text(self, text: str, speaker_name: Optional[str]) -> str:
-        """Construct text containing speaker information"""
+        """构建包含说话人信息的文本"""
         if speaker_name and speaker_name.strip():
             return json.dumps({
                 "speaker": speaker_name,
@@ -205,22 +192,22 @@ logger.bind(tag=TAG).debug(f"Exception details: {traceback.format_exc()}")
             return text
 
     def _pcm_to_wav(self, pcm_data: bytes) -> bytes:
-        """Convert PCM data to WAV format"""
+        """将PCM数据转换为WAV格式"""
         if len(pcm_data) == 0:
-logger.bind(tag=TAG).warning("PCM data is empty, WAV cannot be converted")
+            logger.bind(tag=TAG).warning("PCM数据为空，无法转换WAV")
             return b""
         
-        # Make sure the data length is even (16 bit audio)
+        # 确保数据长度是偶数（16位音频）
         if len(pcm_data) % 2 != 0:
             pcm_data = pcm_data[:-1]
         
-        # Create WAV file header
+        # 创建WAV文件头
         wav_buffer = io.BytesIO()
         try:
             with wave.open(wav_buffer, 'wb') as wav_file:
-wav_file.setnchannels(1) # Mono
-wav_file.setsampwidth(2) # 16 bits
-wav_file.setframerate(16000) # 16kHz sampling rate
+                wav_file.setnchannels(1)      # 单声道
+                wav_file.setsampwidth(2)      # 16位
+                wav_file.setframerate(16000)  # 16kHz采样率
                 wav_file.writeframes(pcm_data)
             
             wav_buffer.seek(0)
@@ -228,14 +215,14 @@ wav_file.setframerate(16000) # 16kHz sampling rate
             
             return wav_data
         except Exception as e:
-logger.bind(tag=TAG).error(f"WAV conversion failed: {e}")
+            logger.bind(tag=TAG).error(f"WAV转换失败: {e}")
             return b""
 
     def stop_ws_connection(self):
         pass
 
     def save_audio_to_file(self, pcm_data: List[bytes], session_id: str) -> str:
-        """PCM data saved as WAV file"""
+        """PCM数据保存为WAV文件"""
         module_name = __name__.split(".")[-1]
         file_name = f"asr_{module_name}_{session_id}_{uuid.uuid4()}.wav"
         file_path = os.path.join(self.output_dir, file_name)
@@ -252,16 +239,16 @@ logger.bind(tag=TAG).error(f"WAV conversion failed: {e}")
     async def speech_to_text(
         self, opus_data: List[bytes], session_id: str, audio_format="opus"
     ) -> Tuple[Optional[str], Optional[str]]:
-        """Convert speech data to text"""
+        """将语音数据转换为文本"""
         pass
 
     @staticmethod
     def decode_opus(opus_data: List[bytes]) -> List[bytes]:
-        """Decode Opus audio data to PCM data"""
+        """将Opus音频数据解码为PCM数据"""
         try:
             decoder = opuslib_next.Decoder(16000, 1)
             pcm_data = []
-buffer_size = 960 # Process 960 sample points each time (60ms at 16kHz)
+            buffer_size = 960  # 每次处理960个采样点 (60ms at 16kHz)
             
             for i, opus_packet in enumerate(opus_data):
                 try:
@@ -273,12 +260,12 @@ buffer_size = 960 # Process 960 sample points each time (60ms at 16kHz)
                         pcm_data.append(pcm_frame)
                         
                 except opuslib_next.OpusError as e:
-logger.bind(tag=TAG).warning(f"Opus decoding error, skipping packet {i}: {e}")
+                    logger.bind(tag=TAG).warning(f"Opus解码错误，跳过数据包 {i}: {e}")
                 except Exception as e:
-logger.bind(tag=TAG).error(f"Audio processing error, packet {i}: {e}")
+                    logger.bind(tag=TAG).error(f"音频处理错误，数据包 {i}: {e}")
             
             return pcm_data
             
         except Exception as e:
-logger.bind(tag=TAG).error(f"An error occurred during the audio decoding process: {e}")
+            logger.bind(tag=TAG).error(f"音频解码过程发生错误: {e}")
             return []

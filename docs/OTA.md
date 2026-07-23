@@ -14,4 +14,4 @@ Routes (when enabled in this fork):
 - `GET /xiaozhi/srmodels.bin`
 
 Bump **version strings** whenever you replace a bin so devices download again.  
-Firmware side: [homevoice-esp32 OTA](https://github.com/YOUR_GITHUB_USER/homevoice-esp32/blob/master/docs/OTA.md).
+Firmware side: [homevoice-esp32 OTA](https://github.com/phamtuanvn/homevoice-esp32/blob/master/docs/OTA.md).

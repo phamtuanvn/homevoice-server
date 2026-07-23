@@ -1,6 +1,6 @@
 """
-Opus coding tools
-Encode PCM audio data into Opus format
+Opus编码工具类
+将PCM音频数据编码为Opus格式
 """
 
 import logging
@@ -13,73 +13,73 @@ from opuslib_next import constants
 
 
 class OpusEncoderUtils:
-    """PCM to Opus encoder"""
+    """PCM到Opus的编码器"""
 
     def __init__(self, sample_rate: int, channels: int, frame_size_ms: int):
         """
-Initialize Opus encoder
+        初始化Opus编码器
 
         Args:
-sample_rate: sampling rate (Hz)
-channels: number of channels (1=mono, 2=stereo)
-frame_size_ms: frame size (milliseconds)
+            sample_rate: 采样率 (Hz)
+            channels: 通道数 (1=单声道, 2=立体声)
+            frame_size_ms: 帧大小 (毫秒)
         """
         self.sample_rate = sample_rate
         self.channels = channels
         self.frame_size_ms = frame_size_ms
-        # Calculate the number of samples per frame = sampling rate * frame size (ms) / 1000
+        # 计算每帧样本数 = 采样率 * 帧大小(毫秒) / 1000
         self.frame_size = (sample_rate * frame_size_ms) // 1000
-        # Total frame size = samples per frame * number of channels
+        # 总帧大小 = 每帧样本数 * 通道数
         self.total_frame_size = self.frame_size * channels
 
-        # Bitrate and complexity settings
+        # 比特率和复杂度设置
         self.bitrate = 24000  # bps
-self.complexity = 10 #Highest quality
+        self.complexity = 10  # 最高质量
 
-        # The buffer is initialized empty
+        # 缓冲区初始化为空
         self.buffer = np.array([], dtype=np.int16)
 
         try:
-            # Create Opus encoder
+            # 创建Opus编码器
             self.encoder = Encoder(
-sample_rate, channels, constants.APPLICATION_AUDIO #Audio optimization mode
+                sample_rate, channels, constants.APPLICATION_AUDIO  # 音频优化模式
             )
             self.encoder.bitrate = self.bitrate
             self.encoder.complexity = self.complexity
-self.encoder.signal = constants.SIGNAL_VOICE # Voice signal optimization
+            self.encoder.signal = constants.SIGNAL_VOICE  # 语音信号优化
         except Exception as e:
-logging.error(f"Failed to initialize Opus encoder: {e}")
-raise RuntimeError("Initialization failed") from e
+            logging.error(f"初始化Opus编码器失败: {e}")
+            raise RuntimeError("初始化失败") from e
 
     def reset_state(self):
-        """Reset encoder status"""
+        """重置编码器状态"""
         self.encoder.reset_state()
         self.buffer = np.array([], dtype=np.int16)
 
     def encode_pcm_to_opus(self, pcm_data: bytes, end_of_stream: bool) -> List[bytes]:
         """
-Encode PCM data into Opus format
+        将PCM数据编码为Opus格式
 
         Args:
-pcm_data: PCM byte data
-end_of_stream: whether it is the end of the stream
+            pcm_data: PCM字节数据
+            end_of_stream: 是否为流的结束
 
         Returns:
-Opus packet list
+            Opus数据包列表
         """
-        # Convert byte data to short array
+        # 将字节数据转换为short数组
         new_samples = self._convert_bytes_to_shorts(pcm_data)
 
-        # Verify PCM data
+        # 校验PCM数据
         self._validate_pcm_data(new_samples)
 
-        # Append new data to buffer
+        # 将新数据追加到缓冲区
         self.buffer = np.append(self.buffer, new_samples)
 
         opus_packets = []
         offset = 0
 
-        # Process all complete frames
+        # 处理所有完整帧
         while offset <= len(self.buffer) - self.total_frame_size:
             frame = self.buffer[offset : offset + self.total_frame_size]
             output = self._encode(frame)
@@ -87,12 +87,12 @@ Opus packet list
                 opus_packets.append(output)
             offset += self.total_frame_size
 
-        # Keep unprocessed samples
+        # 保留未处理的样本
         self.buffer = self.buffer[offset:]
 
-        # Process remaining data at the end of the stream
+        # 流结束时处理剩余数据
         if end_of_stream and len(self.buffer) > 0:
-            # Create the last frame and fill it with 0s
+            # 创建最后一帧并用0填充
             last_frame = np.zeros(self.total_frame_size, dtype=np.int16)
             last_frame[: len(self.buffer)] = self.buffer
 
@@ -104,33 +104,33 @@ Opus packet list
         return opus_packets
 
     def _encode(self, frame: np.ndarray) -> Optional[bytes]:
-        """Encode a frame of audio data"""
+        """编码一帧音频数据"""
         try:
-            # Convert numpy array to bytes
+            # 将numpy数组转换为bytes
             frame_bytes = frame.tobytes()
-            # opuslib requires that the number of input bytes must be a multiple of channels*2
+            # opuslib要求输入字节数必须是channels*2的倍数
             encoded = self.encoder.encode(frame_bytes, self.frame_size)
             return encoded
         except Exception as e:
-logging.error(f"Opus encoding failed: {e}")
+            logging.error(f"Opus编码失败: {e}")
             traceback.print_exc()
             return None
 
     def _convert_bytes_to_shorts(self, bytes_data: bytes) -> np.ndarray:
-        """Convert byte array to short array (16-bit PCM)"""
-        # Assuming the input is 16-bit PCM in little-endian order
+        """将字节数组转换为short数组 (16位PCM)"""
+        # 假设输入是小端字节序的16位PCM
         return np.frombuffer(bytes_data, dtype=np.int16)
 
     def _validate_pcm_data(self, pcm_shorts: np.ndarray) -> None:
-        """Verify that PCM data is valid"""
-        # The 16-bit PCM data range is -32768 to 32767
+        """验证PCM数据是否有效"""
+        # 16位PCM数据范围是 -32768 到 32767
         if np.any((pcm_shorts < -32768) | (pcm_shorts > 32767)):
             invalid_samples = pcm_shorts[(pcm_shorts < -32768) | (pcm_shorts > 32767)]
-logging.warning(f"Invalid PCM samples found: {invalid_samples[:5]}...")
-            # In practical applications, you can choose to crop instead of throwing an exception.
+            logging.warning(f"发现无效PCM样本: {invalid_samples[:5]}...")
+            # 在实际应用中可以选择裁剪而不是抛出异常
             # np.clip(pcm_shorts, -32768, 32767, out=pcm_shorts)
 
     def close(self):
-        """Close the encoder and release resources"""
-        # opuslib has no explicit shutdown method, Python's garbage collection will handle it
+        """关闭编码器并释放资源"""
+        # opuslib没有明确的关闭方法，Python的垃圾回收会处理
         pass

@@ -1,4 +1,4 @@
-"""unified tool processor"""
+"""统一工具处理器"""
 
 import json
 from typing import Dict, List, Any, Optional
@@ -16,24 +16,24 @@ from .mcp_endpoint import MCPEndpointExecutor
 
 
 class UnifiedToolHandler:
-    """unified tool processor"""
+    """统一工具处理器"""
 
     def __init__(self, conn):
         self.conn = conn
         self.config = conn.config
         self.logger = setup_logging()
 
-        # Create tool manager
+        # 创建工具管理器
         self.tool_manager = ToolManager(conn)
 
-        # Create various types of executors
+        # 创建各类执行器
         self.server_plugin_executor = ServerPluginExecutor(conn)
         self.server_mcp_executor = ServerMCPExecutor(conn)
         self.device_iot_executor = DeviceIoTExecutor(conn)
         self.device_mcp_executor = DeviceMCPExecutor(conn)
         self.mcp_endpoint_executor = MCPEndpointExecutor(conn)
 
-        # Register executor
+        # 注册执行器
         self.tool_manager.register_executor(
             ToolType.SERVER_PLUGIN, self.server_plugin_executor
         )
@@ -50,97 +50,97 @@ class UnifiedToolHandler:
             ToolType.MCP_ENDPOINT, self.mcp_endpoint_executor
         )
 
-        # initialization flag
+        # 初始化标志
         self.finish_init = False
 
     async def _initialize(self):
-        """Asynchronous initialization"""
+        """异步初始化"""
         try:
-            # Automatically import plug-in modules
+            # 自动导入插件模块
             auto_import_modules("plugins_func.functions")
 
-            # Initialize server MCP
+            # 初始化服务端MCP
             await self.server_mcp_executor.initialize()
 
-            # Initialize MCP access point
+            # 初始化MCP接入点
             await self._initialize_mcp_endpoint()
 
-            # Initialize Home Assistant (if needed)
+            # 初始化Home Assistant（如果需要）
             self._initialize_home_assistant()
 
             self.finish_init = True
-self.logger.info("Unified tool processor initialization completed")
+            self.logger.info("统一工具处理器初始化完成")
 
-            # Output a list of all currently supported tools
+            # 输出当前支持的所有工具列表
             self.current_support_functions()
 
         except Exception as e:
-self.logger.error(f"Unified tool processor initialization failed: {e}")
+            self.logger.error(f"统一工具处理器初始化失败: {e}")
 
     async def _initialize_mcp_endpoint(self):
-        """Initialize MCP access point"""
+        """初始化MCP接入点"""
         try:
             from .mcp_endpoint import connect_mcp_endpoint
 
-            # Get MCP access point URL from configuration
+            # 从配置中获取MCP接入点URL
             mcp_endpoint_url = self.config.get("mcp_endpoint", "")
 
             if (
                 mcp_endpoint_url
-and "your" not in mcp_endpoint_url
+                and "你的" not in mcp_endpoint_url
                 and mcp_endpoint_url != "null"
             ):
-self.logger.info(f"Initializing MCP access point: {mcp_endpoint_url}")
+                self.logger.info(f"正在初始化MCP接入点: {mcp_endpoint_url}")
                 mcp_endpoint_client = await connect_mcp_endpoint(
                     mcp_endpoint_url, self.conn
                 )
 
                 if mcp_endpoint_client:
-                    # Save MCP access point client into connection object
+                    # 将MCP接入点客户端保存到连接对象中
                     self.conn.mcp_endpoint_client = mcp_endpoint_client
-self.logger.info("MCP access point initialization successful")
+                    self.logger.info("MCP接入点初始化成功")
                 else:
-self.logger.warning("MCP access point initialization failed")
+                    self.logger.warning("MCP接入点初始化失败")
 
         except Exception as e:
-self.logger.error(f"Failed to initialize MCP access point: {e}")
+            self.logger.error(f"初始化MCP接入点失败: {e}")
 
     def _initialize_home_assistant(self):
-        """Initialize Home Assistant prompt word"""
+        """初始化Home Assistant提示词"""
         try:
             from plugins_func.functions.hass_init import append_devices_to_prompt
 
             append_devices_to_prompt(self.conn)
         except ImportError:
-pass # ignore import errors
+            pass  # 忽略导入错误
         except Exception as e:
-self.logger.error(f"Failed to initialize Home Assistant: {e}")
+            self.logger.error(f"初始化Home Assistant失败: {e}")
 
     def get_functions(self) -> List[Dict[str, Any]]:
-        """Get function descriptions for all tools"""
+        """获取所有工具的函数描述"""
         return self.tool_manager.get_function_descriptions()
 
     def current_support_functions(self) -> List[str]:
-        """Get the list of currently supported function names"""
+        """获取当前支持的函数名称列表"""
         func_names = self.tool_manager.get_supported_tool_names()
-self.logger.info(f"Currently supported function list: {func_names}")
+        self.logger.info(f"当前支持的函数列表: {func_names}")
         return func_names
 
     def upload_functions_desc(self):
-        """Refresh function description list"""
+        """刷新函数描述列表"""
         self.tool_manager.refresh_tools()
-self.logger.info("Function description list has been refreshed")
+        self.logger.info("函数描述列表已刷新")
 
     def has_tool(self, tool_name: str) -> bool:
-        """Check if there is a specified tool"""
+        """检查是否有指定工具"""
         return self.tool_manager.has_tool(tool_name)
 
     async def handle_llm_function_call(
         self, conn, function_call_data: Dict[str, Any]
     ) -> Optional[ActionResponse]:
-        """Handling LLM function calls"""
+        """处理LLM函数调用"""
         try:
-            # Handle multiple function calls
+            # 处理多函数调用
             if "function_calls" in function_call_data:
                 responses = []
                 for call in function_call_data["function_calls"]:
@@ -150,42 +150,42 @@ self.logger.info("Function description list has been refreshed")
                     responses.append(result)
                 return self._combine_responses(responses)
 
-            # Handle single function call
+            # 处理单函数调用
             function_name = function_call_data["name"]
             arguments = function_call_data.get("arguments", {})
 
-            # If arguments are strings, try to parse to JSON
+            # 如果arguments是字符串，尝试解析为JSON
             if isinstance(arguments, str):
                 try:
                     arguments = json.loads(arguments) if arguments else {}
                 except json.JSONDecodeError:
-self.logger.error(f"Unable to parse function parameters: {arguments}")
+                    self.logger.error(f"无法解析函数参数: {arguments}")
                     return ActionResponse(
                         action=Action.ERROR,
-response="Unable to parse function parameters",
+                        response="无法解析函数参数",
                     )
 
-self.logger.debug(f"Calling function: {function_name}, parameters: {arguments}")
+            self.logger.debug(f"调用函数: {function_name}, 参数: {arguments}")
 
-            # Execute tool call
+            # 执行工具调用
             result = await self.tool_manager.execute_tool(function_name, arguments)
             return result
 
         except Exception as e:
-self.logger.error(f"Handling function call error: {e}")
+            self.logger.error(f"处理function call错误: {e}")
             return ActionResponse(action=Action.ERROR, response=str(e))
 
     def _combine_responses(self, responses: List[ActionResponse]) -> ActionResponse:
-        """Combine responses from multiple function calls"""
+        """合并多个函数调用的响应"""
         if not responses:
-return ActionResponse(action=Action.NONE, response="No response")
+            return ActionResponse(action=Action.NONE, response="无响应")
 
-        # If there are any errors, return the first error
+        # 如果有任何错误，返回第一个错误
         for response in responses:
             if response.action == Action.ERROR:
                 return response
 
-        # Merge all successful responses
+        # 合并所有成功的响应
         contents = []
         responses_text = []
 
@@ -195,7 +195,7 @@ return ActionResponse(action=Action.NONE, response="No response")
             if response.response:
                 responses_text.append(response.response)
 
-        # Determine the final action type
+        # 确定最终的动作类型
         final_action = Action.RESPONSE
         for response in responses:
             if response.action == Action.REQLLM:
@@ -209,27 +209,27 @@ return ActionResponse(action=Action.NONE, response="No response")
         )
 
     async def register_iot_tools(self, descriptors: List[Dict[str, Any]]):
-        """Register IoT device tool"""
+        """注册IoT设备工具"""
         self.device_iot_executor.register_iot_tools(descriptors)
         self.tool_manager.refresh_tools()
-self.logger.info(f"Tool that registered {len(descriptors)} IoT devices")
+        self.logger.info(f"注册了{len(descriptors)}个IoT设备的工具")
 
     def get_tool_statistics(self) -> Dict[str, int]:
-        """Get tool statistics"""
+        """获取工具统计信息"""
         return self.tool_manager.get_tool_statistics()
 
     async def cleanup(self):
-        """Clean up resources"""
+        """清理资源"""
         try:
             await self.server_mcp_executor.cleanup()
 
-            # Clean up MCP access point connections
+            # 清理MCP接入点连接
             if (
                 hasattr(self.conn, "mcp_endpoint_client")
                 and self.conn.mcp_endpoint_client
             ):
                 await self.conn.mcp_endpoint_client.close()
 
-self.logger.info("Tool processor cleanup completed")
+            self.logger.info("工具处理器清理完成")
         except Exception as e:
-self.logger.error(f"Tool processor cleanup failed: {e}")
+            self.logger.error(f"工具处理器清理失败: {e}")

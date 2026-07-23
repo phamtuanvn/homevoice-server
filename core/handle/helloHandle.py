@@ -79,7 +79,7 @@ async def checkWakeupWords(conn, text):
             "voice": "default",
             "file_path": "config/assets/wakeup_words.wav",
             "time": 0,
-            "text": "Hello，I'm Xiaozhi，A Taiwanese girl with a nice voice，Very happy to meet you，What are you busy with recently?，Don't forget to give me some interesting ingredients，I love to hear gossip.",
+            "text": "Hello, I'm your HomeVoice assistant. Great to meet you! What have you been up to lately?",
         }
 
     # Play wake word reply

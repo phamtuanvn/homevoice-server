@@ -1,5 +1,5 @@
 """
-Caching strategy and data structure definition
+缓存策略和数据结构定义
 """
 
 import time
@@ -9,21 +9,21 @@ from dataclasses import dataclass
 
 
 class CacheStrategy(Enum):
-    """Cache policy enumeration"""
+    """缓存策略枚举"""
 
-TTL = "ttl" # Expiration based on time
-LRU = "lru" # Least recently used
-FIXED_SIZE = "fixed_size" # Fixed size
-TTL_LRU = "ttl_lru" # TTL + LRU hybrid strategy
+    TTL = "ttl"  # 基于时间过期
+    LRU = "lru"  # 最近最少使用
+    FIXED_SIZE = "fixed_size"  # 固定大小
+    TTL_LRU = "ttl_lru"  # TTL + LRU混合策略
 
 
 @dataclass
 class CacheEntry:
-    """Cache entry data structure"""
+    """缓存条目数据结构"""
 
     value: Any
     timestamp: float
-ttl: Optional[float] = None # Time to live (seconds)
+    ttl: Optional[float] = None  # 生存时间（秒）
     access_count: int = 0
     last_access: float = None
 
@@ -32,12 +32,12 @@ ttl: Optional[float] = None # Time to live (seconds)
             self.last_access = self.timestamp
 
     def is_expired(self) -> bool:
-        """Check if expired"""
+        """检查是否过期"""
         if self.ttl is None:
             return False
         return time.time() - self.timestamp > self.ttl
 
     def touch(self):
-        """Update access times and counts"""
+        """更新访问时间和计数"""
         self.last_access = time.time()
         self.access_count += 1

@@ -108,7 +108,7 @@ class Dialogue:
 
         # Add user and assistant conversations
         for m in self.dialogue:
-if m.role != "system": # Skip the original system message
+            if m.role != "system":  # Skip the original system message
                 self.getMessages(m, dialogue)
 
         return dialogue

@@ -1,4 +1,4 @@
-"""MCP access point client definition"""
+"""MCP接入点客户端定义"""
 
 import asyncio
 from concurrent.futures import Future
@@ -10,7 +10,7 @@ logger = setup_logging()
 
 
 class MCPEndpointClient:
-    """MCP access point client for managing MCP access point status and tools"""
+    """MCP接入点客户端，用于管理MCP接入点状态和工具"""
 
     def __init__(self, conn=None):
         self.conn = conn
@@ -21,7 +21,7 @@ class MCPEndpointClient:
         self.next_id = 1
         self.lock = asyncio.Lock()
         self._cached_available_tools = None  # Cache for get_available_tools
-self.websocket = None #WebSocket connection
+        self.websocket = None  # WebSocket连接
 
     def has_tool(self, name: str) -> bool:
         return name in self.tools
@@ -95,18 +95,18 @@ self.websocket = None #WebSocket connection
                 self.call_results.pop(id)
 
     def set_websocket(self, websocket):
-        """Set up WebSocket connection"""
+        """设置WebSocket连接"""
         self.websocket = websocket
 
     async def send_message(self, message: str):
-        """Send message to MCP access point"""
+        """发送消息到MCP接入点"""
         if self.websocket:
             await self.websocket.send(message)
         else:
-raise RuntimeError("WebSocket connection not established")
+            raise RuntimeError("WebSocket连接未建立")
 
     async def close(self):
-        """Close WebSocket connection"""
+        """关闭WebSocket连接"""
         if self.websocket:
             await self.websocket.close()
             self.websocket = None

@@ -3,7 +3,7 @@
 **Local-first** voice-assistant server for ESP32 boards. Runs on your PC/LAN:
 FunASR (ASR) + Silero (VAD) + VOICEVOX or Piper (TTS) + Ollama or optional Claude (LLM text only).
 
-Companion firmware: **[homevoice-esp32](https://github.com/YOUR_GITHUB_USER/homevoice-esp32)**.
+Companion firmware: **[homevoice-esp32](https://github.com/phamtuanvn/homevoice-esp32)**.
 
 Forked from [xiaozhi-esp32-server](https://github.com/xinnan-tech/xiaozhi-esp32-server) (MIT),
 slimmed for privacy (no China cloud providers, no chat upload, no manager console).
@@ -32,7 +32,7 @@ slimmed for privacy (no China cloud providers, no chat upload, no manager consol
 ## Quick start
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USER/homevoice-server.git
+git clone https://github.com/phamtuanvn/homevoice-server.git
 cd homevoice-server
 python3.10 -m venv .venv && source .venv/bin/activate   # or conda
 pip install -r requirements.txt

@@ -21,7 +21,7 @@ class VADProvider(VADProviderBase):
 
         self.decoder = opuslib_next.Decoder(16000, 1)
 
-        # Handling the case of empty strings
+        # 处理空字符串的情况
         threshold = config.get("threshold", "0.5")
         threshold_low = config.get("threshold_low", "0.2")
         min_silence_duration_ms = config.get("min_silence_duration_ms", "1000")
@@ -33,31 +33,31 @@ class VADProvider(VADProviderBase):
             int(min_silence_duration_ms) if min_silence_duration_ms else 1000
         )
 
-        # How many frames does it take to have speech?
+        # 至少要多少帧才算有语音
         self.frame_window_threshold = 3
 
     def is_vad(self, conn, opus_packet):
         try:
             pcm_frame = self.decoder.decode(opus_packet, 960)
-conn.client_audio_buffer.extend(pcm_frame) # Add new data to the buffer
+            conn.client_audio_buffer.extend(pcm_frame)  # 将新数据加入缓冲区
 
-            # Process full frames in buffer (512 samples processed each time)
+            # 处理缓冲区中的完整帧（每次处理512采样点）
             client_have_voice = False
             while len(conn.client_audio_buffer) >= 512 * 2:
-                # Extract the first 512 sampling points (1024 bytes)
+                # 提取前512个采样点（1024字节）
                 chunk = conn.client_audio_buffer[: 512 * 2]
                 conn.client_audio_buffer = conn.client_audio_buffer[512 * 2 :]
 
-                # Convert to the tensor format required by the model
+                # 转换为模型需要的张量格式
                 audio_int16 = np.frombuffer(chunk, dtype=np.int16)
                 audio_float32 = audio_int16.astype(np.float32) / 32768.0
                 audio_tensor = torch.from_numpy(audio_float32)
 
-                # Detect voice activity
+                # 检测语音活动
                 with torch.no_grad():
                     speech_prob = self.model(audio_tensor, 16000).item()
 
-                # Double threshold judgment
+                # 双阈值判断
                 if speech_prob >= self.vad_threshold:
                     is_voice = True
                 elif speech_prob <= self.vad_threshold_low:
@@ -65,14 +65,14 @@ conn.client_audio_buffer.extend(pcm_frame) # Add new data to the buffer
                 else:
                     is_voice = conn.last_is_voice
 
-                # If the sound is not lower than the minimum value, the previous state will be continued and it will be judged that there is sound.
+                # 声音没低于最低值则延续前一个状态，判断为有声音
                 conn.last_is_voice = is_voice
 
-                # Update sliding window
+                # 更新滑动窗口
                 conn.client_voice_window.append(is_voice)
                 client_have_voice = (conn.client_voice_window.count(True) >= self.frame_window_threshold)
 
-                # If there was sound before, but there is no sound this time, and the time difference from the last time there was sound has exceeded the silence threshold, it is considered that a sentence has been finished.
+                # 如果之前有声音，但本次没有声音，且与上次有声音的时间差已经超过了静默阈值，则认为已经说完一句话
                 if conn.client_have_voice and not client_have_voice:
                     stop_duration = time.time() * 1000 - conn.last_activity_time
                     if stop_duration >= self.silence_threshold_ms:
@@ -83,6 +83,6 @@ conn.client_audio_buffer.extend(pcm_frame) # Add new data to the buffer
 
             return client_have_voice
         except opuslib_next.OpusError as e:
-logger.bind(tag=TAG).info(f"Decoding error: {e}")
+            logger.bind(tag=TAG).info(f"解码错误: {e}")
         except Exception as e:
             logger.bind(tag=TAG).error(f"Error processing audio packet: {e}")

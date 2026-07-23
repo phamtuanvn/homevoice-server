@@ -1,4 +1,4 @@
-"""Unified Tool Manager"""
+"""统一工具管理器"""
 
 from typing import Dict, List, Optional, Any
 from config.logger import setup_logging
@@ -7,7 +7,7 @@ from .base import ToolType, ToolDefinition, ToolExecutor
 
 
 class ToolManager:
-    """Unified tool manager to manage all types of tools"""
+    """统一工具管理器，管理所有类型的工具"""
 
     def __init__(self, conn):
         self.conn = conn
@@ -17,18 +17,18 @@ class ToolManager:
         self._cached_function_descriptions: Optional[List[Dict[str, Any]]] = None
 
     def register_executor(self, tool_type: ToolType, executor: ToolExecutor):
-        """Register tool executor"""
+        """注册工具执行器"""
         self.executors[tool_type] = executor
         self._invalidate_cache()
-self.logger.info(f"Register tool executor: {tool_type.value}")
+        self.logger.info(f"注册工具执行器: {tool_type.value}")
 
     def _invalidate_cache(self):
-        """invalidate cache"""
+        """使缓存失效"""
         self._cached_tools = None
         self._cached_function_descriptions = None
 
     def get_all_tools(self) -> Dict[str, ToolDefinition]:
-        """Get all tool definitions"""
+        """获取所有工具定义"""
         if self._cached_tools is not None:
             return self._cached_tools
 
@@ -38,16 +38,16 @@ self.logger.info(f"Register tool executor: {tool_type.value}")
                 tools = executor.get_tools()
                 for name, definition in tools.items():
                     if name in all_tools:
-self.logger.warning(f"Tool name conflict: {name}")
+                        self.logger.warning(f"工具名称冲突: {name}")
                     all_tools[name] = definition
             except Exception as e:
-self.logger.error(f"Error getting {tool_type.value} tool: {e}")
+                self.logger.error(f"获取{tool_type.value}工具时出错: {e}")
 
         self._cached_tools = all_tools
         return all_tools
 
     def get_function_descriptions(self) -> List[Dict[str, Any]]:
-        """Get function descriptions for all tools (OpenAI format)"""
+        """获取所有工具的函数描述（OpenAI格式）"""
         if self._cached_function_descriptions is not None:
             return self._cached_function_descriptions
 
@@ -60,12 +60,12 @@ self.logger.error(f"Error getting {tool_type.value} tool: {e}")
         return descriptions
 
     def has_tool(self, tool_name: str) -> bool:
-        """Check if the specified tool exists"""
+        """检查是否存在指定工具"""
         tools = self.get_all_tools()
         return tool_name in tools
 
     def get_tool_type(self, tool_name: str) -> Optional[ToolType]:
-        """Get tool type"""
+        """获取工具类型"""
         tools = self.get_all_tools()
         tool_def = tools.get(tool_name)
         return tool_def.tool_type if tool_def else None
@@ -73,52 +73,52 @@ self.logger.error(f"Error getting {tool_type.value} tool: {e}")
     async def execute_tool(
         self, tool_name: str, arguments: Dict[str, Any]
     ) -> ActionResponse:
-        """Execute tool call"""
+        """执行工具调用"""
         try:
-            # Find tool type
+            # 查找工具类型
             tool_type = self.get_tool_type(tool_name)
             if not tool_type:
                 return ActionResponse(
                     action=Action.NOTFOUND,
-response=f"Tool {tool_name} does not exist",
+                    response=f"工具 {tool_name} 不存在",
                 )
 
-            # Get the corresponding executor
+            # 获取对应的执行器
             executor = self.executors.get(tool_type)
             if not executor:
                 return ActionResponse(
                     action=Action.ERROR,
-response=f"The executor of tool type {tool_type.value} is not registered",
+                    response=f"工具类型 {tool_type.value} 的执行器未注册",
                 )
 
-            # Execution tool
-self.logger.info(f"Execution tool: {tool_name}, parameters: {arguments}")
+            # 执行工具
+            self.logger.info(f"执行工具: {tool_name}，参数: {arguments}")
             result = await executor.execute(self.conn, tool_name, arguments)
-self.logger.debug(f"Tool execution result: {result}")
+            self.logger.debug(f"工具执行结果: {result}")
             return result
 
         except Exception as e:
-self.logger.error(f"Error executing tool {tool_name}: {e}")
+            self.logger.error(f"执行工具 {tool_name} 时出错: {e}")
             return ActionResponse(action=Action.ERROR, response=str(e))
 
     def get_supported_tool_names(self) -> List[str]:
-        """Get all supported tool names"""
+        """获取所有支持的工具名称"""
         tools = self.get_all_tools()
         return list(tools.keys())
 
     def refresh_tools(self):
-        """Refresh tool cache"""
+        """刷新工具缓存"""
         self._invalidate_cache()
-self.logger.info("Tool cache has been refreshed")
+        self.logger.info("工具缓存已刷新")
 
     def get_tool_statistics(self) -> Dict[str, int]:
-        """Get tool statistics"""
+        """获取工具统计信息"""
         stats = {}
         for tool_type, executor in self.executors.items():
             try:
                 tools = executor.get_tools()
                 stats[tool_type.value] = len(tools)
             except Exception as e:
-self.logger.error(f"Error getting {tool_type.value} tool statistics: {e}")
+                self.logger.error(f"获取{tool_type.value}工具统计时出错: {e}")
                 stats[tool_type.value] = 0
         return stats

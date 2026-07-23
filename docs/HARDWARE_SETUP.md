@@ -40,4 +40,4 @@ WSL2 uses NAT. The ESP32 on Wi-Fi **cannot** dial the WSL eth IP directly. Optio
 1. Run the server on **Windows native** Python, or  
 2. Keep server in WSL and **portproxy** Windows `8000/8003` → WSL IP (re-run after WSL IP changes).
 
-See also firmware Wi-Fi portal steps in [homevoice-esp32 hardware setup](https://github.com/YOUR_GITHUB_USER/homevoice-esp32/blob/master/docs/HARDWARE_SETUP.md).
+See also firmware Wi-Fi portal steps in [homevoice-esp32 hardware setup](https://github.com/phamtuanvn/homevoice-esp32/blob/master/docs/HARDWARE_SETUP.md).

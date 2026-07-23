@@ -98,7 +98,7 @@ async def get_emotion(conn, text):
             )
         )
     except Exception as e:
-conn.logger.bind(tag=TAG).warning(f"Failed to send emotional expression, error: {e}")
+        conn.logger.bind(tag=TAG).warning(f"Failed to send emotional expression, error: {e}")
     return
 
 

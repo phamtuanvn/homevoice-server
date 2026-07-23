@@ -38,19 +38,19 @@ class SimpleHttpServer:
         return self._serve_file(request, "model", "srmodels")
 
     def _get_websocket_url(self, local_ip: str, port: int) -> str:
-"""Get websocket address
+        """获取websocket地址
 
         Args:
-local_ip: local IP address
-port: port number
+            local_ip: 本地IP地址
+            port: 端口号
 
         Returns:
-str: websocket address
+            str: websocket地址
         """
         server_config = self.config["server"]
         websocket_config = server_config.get("websocket")
 
-if websocket_config and "you" not in websocket_config:
+        if websocket_config and "你" not in websocket_config:
             return websocket_config
         else:
             return f"ws://{local_ip}:{port}/xiaozhi/v1/"
@@ -66,7 +66,7 @@ if websocket_config and "you" not in websocket_config:
             read_config_from_api = server_config.get("read_config_from_api", False)
 
             if not read_config_from_api:
-                # If the smart console is not turned on and only a single module is running, you need to add a simple OTA interface to deliver the websocket interface.
+                # 如果没有开启智控台，只是单模块运行，就需要再添加简单OTA接口，用于下发websocket接口
                 app.add_routes(
                     [
                         web.get("/xiaozhi/ota/", self.ota_handler.handle_get),
@@ -74,7 +74,7 @@ if websocket_config and "you" not in websocket_config:
                         web.options("/xiaozhi/ota/", self.ota_handler.handle_post),
                     ]
                 )
-            # Add route
+            # 添加路由
             app.add_routes(
                 [
                     web.get("/xiaozhi/firmware.bin", self.handle_firmware),
@@ -85,12 +85,12 @@ if websocket_config and "you" not in websocket_config:
                 ]
             )
 
-            # Run service
+            # 运行服务
             runner = web.AppRunner(app)
             await runner.setup()
             site = web.TCPSite(runner, host, port)
             await site.start()
 
-            # Keep services running
+            # 保持服务运行
             while True:
-await asyncio.sleep(3600) # Check every 1 hour
+                await asyncio.sleep(3600)  # 每隔 1 小时检查一次

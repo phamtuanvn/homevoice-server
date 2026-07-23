@@ -1,4 +1,4 @@
-"""Server MCP Manager"""
+"""服务端MCP管理器"""
 
 import asyncio
 import os
@@ -13,22 +13,22 @@ logger = setup_logging()
 
 
 class ServerMCPManager:
-    """Centralized manager for managing multiple server-side MCP services"""
+    """管理多个服务端MCP服务的集中管理器"""
 
     def __init__(self, conn) -> None:
-        """Initialize MCP Manager"""
+        """初始化MCP管理器"""
         self.conn = conn
         self.config_path = get_project_dir() + "data/.mcp_server_settings.json"
         if not os.path.exists(self.config_path):
             self.config_path = ""
             logger.bind(tag=TAG).warning(
-f"Please check the mcp service configuration file: data/.mcp_server_settings.json"
+                f"请检查mcp服务配置文件：data/.mcp_server_settings.json"
             )
         self.clients: Dict[str, ServerMCPClient] = {}
         self.tools = []
 
     def load_config(self) -> Dict[str, Any]:
-        """Load MCP service configuration"""
+        """加载MCP服务配置"""
         if len(self.config_path) == 0:
             return {}
 
@@ -43,7 +43,7 @@ f"Please check the mcp service configuration file: data/.mcp_server_settings.jso
             return {}
 
     async def initialize_servers(self) -> None:
-        """Initialize all MCP services"""
+        """初始化所有MCP服务"""
         config = self.load_config()
         for name, srv_config in config.items():
             if not srv_config.get("command") and not srv_config.get("url"):
@@ -53,8 +53,8 @@ f"Please check the mcp service configuration file: data/.mcp_server_settings.jso
                 continue
 
             try:
-                # Initialize the server MCP client
-logger.bind(tag=TAG).info(f"Initialize server MCP client: {name}")
+                # 初始化服务端MCP客户端
+                logger.bind(tag=TAG).info(f"初始化服务端MCP客户端: {name}")
                 client = ServerMCPClient(srv_config)
                 await client.initialize()
                 self.clients[name] = client
@@ -66,16 +66,16 @@ logger.bind(tag=TAG).info(f"Initialize server MCP client: {name}")
                     f"Failed to initialize MCP server {name}: {e}"
                 )
 
-        # Output the list of currently supported server MCP tools
+        # 输出当前支持的服务端MCP工具列表
         if hasattr(self.conn, "func_handler") and self.conn.func_handler:
             self.conn.func_handler.current_support_functions()
 
     def get_all_tools(self) -> List[Dict[str, Any]]:
-        """Get tool function definitions for all services"""
+        """获取所有服务的工具function定义"""
         return self.tools
 
     def is_mcp_tool(self, tool_name: str) -> bool:
-        """Check if it is an MCP tool"""
+        """检查是否是MCP工具"""
         for tool in self.tools:
             if (
                 tool.get("function") is not None
@@ -85,13 +85,13 @@ logger.bind(tag=TAG).info(f"Initialize server MCP client: {name}")
         return False
 
     async def execute_tool(self, tool_name: str, arguments: Dict[str, Any]) -> Any:
-        """Execute the tool call and try to reconnect if it fails"""
-logger.bind(tag=TAG).info(f"Execute the server MCP tool {tool_name}, parameters: {arguments}")
+        """执行工具调用，失败时会尝试重新连接"""
+        logger.bind(tag=TAG).info(f"执行服务端MCP工具 {tool_name}，参数: {arguments}")
 
-max_retries = 3 # Maximum number of retries
-retry_interval = 2 # Retry interval (seconds)
+        max_retries = 3  # 最大重试次数
+        retry_interval = 2  # 重试间隔(秒)
 
-        # Find the corresponding client
+        # 找到对应的客户端
         client_name = None
         target_client = None
         for name, client in self.clients.items():
@@ -101,30 +101,30 @@ retry_interval = 2 # Retry interval (seconds)
                 break
 
         if not target_client:
-raise ValueError(f"Tool {tool_name} not found in any MCP service")
+            raise ValueError(f"工具 {tool_name} 在任意MCP服务中未找到")
 
-        # Tool call with retry mechanism
+        # 带重试机制的工具调用
         for attempt in range(max_retries):
             try:
                 return await target_client.call_tool(tool_name, arguments)
             except Exception as e:
-                # Throw an exception directly when the last attempt fails
+                # 最后一次尝试失败时直接抛出异常
                 if attempt == max_retries - 1:
                     raise
 
                 logger.bind(tag=TAG).warning(
-f"Failed to execute tool {tool_name} (attempt {attempt+1}/{max_retries}): {e}"
+                    f"执行工具 {tool_name} 失败 (尝试 {attempt+1}/{max_retries}): {e}"
                 )
 
-                # Try to reconnect
+                # 尝试重新连接
                 logger.bind(tag=TAG).info(
-f"Try to reconnect to MCP client {client_name} before retrying"
+                    f"重试前尝试重新连接 MCP 客户端 {client_name}"
                 )
                 try:
-                    # close old connection
+                    # 关闭旧的连接
                     await target_client.cleanup()
 
-                    # Reinitialize client
+                    # 重新初始化客户端
                     config = self.load_config()
                     if client_name in config:
                         client = ServerMCPClient(config[client_name])
@@ -132,7 +132,7 @@ f"Try to reconnect to MCP client {client_name} before retrying"
                         self.clients[client_name] = client
                         target_client = client
                         logger.bind(tag=TAG).info(
-f"Successfully reconnected MCP client: {client_name}"
+                            f"成功重新连接 MCP 客户端: {client_name}"
                         )
                     else:
                         logger.bind(tag=TAG).error(
@@ -143,16 +143,16 @@ f"Successfully reconnected MCP client: {client_name}"
                         f"Failed to reconnect MCP client {client_name}: {reconnect_error}"
                     )
 
-                # Wait for some time and try again
+                # 等待一段时间再重试
                 await asyncio.sleep(retry_interval)
 
     async def cleanup_all(self) -> None:
-        """Close all MCP clients"""
+        """关闭所有 MCP客户端"""
         for name, client in list(self.clients.items()):
             try:
                 if hasattr(client, "cleanup"):
                     await asyncio.wait_for(client.cleanup(), timeout=20)
-logger.bind(tag=TAG).info(f"Server MCP client has been closed: {name}")
+                logger.bind(tag=TAG).info(f"服务端MCP客户端已关闭: {name}")
             except (asyncio.TimeoutError, Exception) as e:
-logger.bind(tag=TAG).error(f"Error when closing server MCP client {name}: {e}")
+                logger.bind(tag=TAG).error(f"关闭服务端MCP客户端 {name} 时出错: {e}")
         self.clients.clear()

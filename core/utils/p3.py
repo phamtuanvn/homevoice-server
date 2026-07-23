@@ -2,25 +2,25 @@ import struct
 
 def decode_opus_from_file(input_file):
     """
-Decodes Opus data from a p3 file and returns a list of Opus packets and their total duration.
+    从p3文件中解码 Opus 数据，并返回一个 Opus 数据包的列表以及总时长。
     """
     opus_datas = []
     total_frames = 0
-sample_rate = 16000 #File sampling rate
-frame_duration_ms = 60 # Frame duration
+    sample_rate = 16000  # 文件采样率
+    frame_duration_ms = 60  # 帧时长
     frame_size = int(sample_rate * frame_duration_ms / 1000)
 
     with open(input_file, 'rb') as f:
         while True:
-            # Read header (4 bytes): [1 byte type, 1 byte reserved, 2 bytes length]
+            # 读取头部（4字节）：[1字节类型，1字节保留，2字节长度]
             header = f.read(4)
             if not header:
                 break
 
-            # Unpack header information
+            # 解包头部信息
             _, _, data_len = struct.unpack('>BBH', header)
 
-            # Read Opus data according to the length specified by the header
+            # 根据头部指定的长度读取 Opus 数据
             opus_data = f.read(data_len)
             if len(opus_data) != data_len:
                 raise ValueError(f"Data length({len(opus_data)}) mismatch({data_len}) in the file.")
@@ -28,19 +28,19 @@ frame_duration_ms = 60 # Frame duration
             opus_datas.append(opus_data)
             total_frames += 1
 
-    # Calculate total duration
+    # 计算总时长
     total_duration = (total_frames * frame_duration_ms) / 1000.0
     return opus_datas, total_duration
 
 def decode_opus_from_bytes(input_bytes):
     """
-Decodes Opus data from p3 binary data and returns a list of Opus packets and their total duration.
+    从p3二进制数据中解码 Opus 数据，并返回一个 Opus 数据包的列表以及总时长。
     """
     import io
     opus_datas = []
     total_frames = 0
-sample_rate = 16000 #File sampling rate
-frame_duration_ms = 60 # Frame duration
+    sample_rate = 16000  # 文件采样率
+    frame_duration_ms = 60  # 帧时长
     frame_size = int(sample_rate * frame_duration_ms / 1000)
 
     f = io.BytesIO(input_bytes)
