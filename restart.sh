@@ -5,14 +5,14 @@
 #   - a foreground/`& disown` start can die -> nohup + detach, log to ~/boot.log
 #
 # Usage (from Windows, or a WSL terminal):
-#   wsl -d Ubuntu bash ~/xiaozhi-server/main/xiaozhi-server/restart.sh
+#   wsl -d Ubuntu bash ~/projects/homevoice-server/restart.sh
 # or inside WSL:
 #   bash restart.sh
 set -u
 
 CONDA=/home/tuanp/miniconda3/bin/conda
 ENV=xz
-DIR=~/xiaozhi-server/main/xiaozhi-server
+DIR=~/projects/homevoice-server
 LOG=~/boot.log
 
 # 1. Stop any running instance (the [a]pp.py trick avoids self-matching)
