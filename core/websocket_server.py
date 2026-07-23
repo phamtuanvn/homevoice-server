@@ -43,8 +43,8 @@ class WebSocketServer:
             await asyncio.Future()
 
     async def _handle_connection(self, websocket):
-        """处理新连接，每次创建独立的ConnectionHandler"""
-        # 创建ConnectionHandler时传入当前server实例
+        """Handle a new connection, creating an independent ConnectionHandler each time"""
+        # Pass the current server instance in when creating the ConnectionHandler
         handler = ConnectionHandler(
             self.config,
             self._vad,
@@ -52,63 +52,63 @@ class WebSocketServer:
             self._llm,
             self._memory,
             self._intent,
-            self,  # 传入server实例
+            self,  # pass in the server instance
         )
         self.active_connections.add(handler)
         try:
             await handler.handle_connection(websocket)
         except Exception as e:
-            self.logger.bind(tag=TAG).error(f"处理连接时出错: {e}")
+            self.logger.bind(tag=TAG).error(f"Error handling connection: {e}")
         finally:
-            # 确保从活动连接集合中移除
+            # Make sure it's removed from the active connections set
             self.active_connections.discard(handler)
-            # 强制关闭连接（如果还没有关闭的话）
+            # Force-close the connection (if not already closed)
             try:
-                # 安全地检查WebSocket状态并关闭
+                # Safely check the WebSocket state and close it
                 if hasattr(websocket, "closed") and not websocket.closed:
                     await websocket.close()
                 elif hasattr(websocket, "state") and websocket.state.name != "CLOSED":
                     await websocket.close()
                 else:
-                    # 如果没有closed属性，直接尝试关闭
+                    # If there's no closed attribute, just try to close it
                     await websocket.close()
             except Exception as close_error:
                 self.logger.bind(tag=TAG).error(
-                    f"服务器端强制关闭连接时出错: {close_error}"
+                    f"Error force-closing connection server-side: {close_error}"
                 )
 
     async def _http_response(self, websocket, request_headers):
-        # 检查是否为 WebSocket 升级请求
+        # Check whether this is a WebSocket upgrade request
         if request_headers.headers.get("connection", "").lower() == "upgrade":
-            # 如果是 WebSocket 请求，返回 None 允许握手继续
+            # If it's a WebSocket request, return None to let the handshake continue
             return None
         else:
-            # 如果是普通 HTTP 请求，返回 "server is running"
+            # If it's a plain HTTP request, return "server is running"
             return websocket.respond(200, "Server is running\n")
 
     async def update_config(self) -> bool:
-        """更新服务器配置并重新初始化组件
+        """Update the server config and reinitialize components
 
         Returns:
-            bool: 更新是否成功
+            bool: whether the update succeeded
         """
         try:
             async with self.config_lock:
-                # 重新获取配置
+                # Re-fetch the config
                 new_config = get_config_from_api(self.config)
                 if new_config is None:
-                    self.logger.bind(tag=TAG).error("获取新配置失败")
+                    self.logger.bind(tag=TAG).error("Failed to fetch new config")
                     return False
-                self.logger.bind(tag=TAG).info(f"获取新配置成功")
-                # 检查 VAD 和 ASR 类型是否需要更新
+                self.logger.bind(tag=TAG).info(f"Successfully fetched new config")
+                # Check whether the VAD and ASR types need updating
                 update_vad = check_vad_update(self.config, new_config)
                 update_asr = check_asr_update(self.config, new_config)
                 self.logger.bind(tag=TAG).info(
-                    f"检查VAD和ASR类型是否需要更新: {update_vad} {update_asr}"
+                    f"Checking whether VAD and ASR types need updating: {update_vad} {update_asr}"
                 )
-                # 更新配置
+                # Update the config
                 self.config = new_config
-                # 重新初始化组件
+                # Reinitialize the components
                 modules = initialize_modules(
                     self.logger,
                     new_config,
@@ -120,7 +120,7 @@ class WebSocketServer:
                     "Intent" in new_config["selected_module"],
                 )
 
-                # 更新组件实例
+                # Update the component instances
                 if "vad" in modules:
                     self._vad = modules["vad"]
                 if "asr" in modules:
@@ -131,8 +131,8 @@ class WebSocketServer:
                     self._intent = modules["intent"]
                 if "memory" in modules:
                     self._memory = modules["memory"]
-                self.logger.bind(tag=TAG).info(f"更新配置任务执行完毕")
+                self.logger.bind(tag=TAG).info(f"Config update task completed")
                 return True
         except Exception as e:
-            self.logger.bind(tag=TAG).error(f"更新服务器配置失败: {str(e)}")
+            self.logger.bind(tag=TAG).error(f"Failed to update server config: {str(e)}")
             return False

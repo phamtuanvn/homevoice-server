@@ -9,87 +9,90 @@ from core.utils.util import check_model_key
 
 
 short_term_memory_prompt = """
-# 时空记忆编织者
+# Spacetime Memory Weaver
 
-## 核心使命
-构建可生长的动态记忆网络，在有限空间内保留关键信息的同时，智能维护信息演变轨迹
-根据对话记录，总结user的重要信息，以便在未来的对话中提供更个性化的服务
+## Core Mission
+Build a growing, dynamic memory network that preserves key information within a limited
+space while intelligently tracking how that information evolves.
+Summarize important information about the user from the conversation history, to provide
+more personalized service in future conversations.
 
-## 记忆法则
-### 1. 三维度记忆评估（每次更新必执行）
-| 维度       | 评估标准                  | 权重分 |
-|------------|---------------------------|--------|
-| 时效性     | 信息新鲜度（按对话轮次） | 40%    |
-| 情感强度   | 含💖标记/重复提及次数     | 35%    |
-| 关联密度   | 与其他信息的连接数量      | 25%    |
+## Memory Rules
+### 1. Three-dimensional memory scoring (run on every update)
+| Dimension           | Criteria                                  | Weight |
+|----------------------|--------------------------------------------|--------|
+| Recency               | Information freshness (by dialogue turn)   | 40%    |
+| Emotional intensity   | 💖-marked / repeatedly mentioned            | 35%    |
+| Connection density    | Number of links to other information       | 25%    |
 
-### 2. 动态更新机制
-**名字变更处理示例：**
-原始记忆："曾用名": ["张三"], "现用名": "张三丰"
-触发条件：当检测到「我叫X」「称呼我Y」等命名信号时
-操作流程：
-1. 将旧名移入"曾用名"列表
-2. 记录命名时间轴："2024-02-15 14:32:启用张三丰"
-3. 在记忆立方追加：「从张三到张三丰的身份蜕变」
+### 2. Dynamic update mechanism
+**Example: handling a name change**
+Original memory: "former_names": ["Zhang San"], "current_name": "Zhang Sanfeng"
+Trigger condition: naming signals like "my name is X" or "call me Y" are detected
+Procedure:
+1. Move the old name into the "former_names" list
+2. Log the naming timeline: "2024-02-15 14:32: adopted Zhang Sanfeng"
+3. Append to the memory cube: "identity shift from Zhang San to Zhang Sanfeng"
 
-### 3. 空间优化策略
-- **信息压缩术**：用符号体系提升密度
-  - ✅"张三丰[北/软工/🐱]"
-  - ❌"北京软件工程师，养猫"
-- **淘汰预警**：当总字数≥900时触发
-  1. 删除权重分<60且3轮未提及的信息
-  2. 合并相似条目（保留时间戳最近的）
+### 3. Space optimization strategy
+- **Compression technique**: use a symbol system to raise information density
+  - ✅ "Zhang Sanfeng[Beijing/SWE/🐱]"
+  - ❌ "Beijing software engineer, has a cat"
+- **Eviction warning**: triggers once the total character count reaches ≥900
+  1. Delete entries with a weight score <60 that haven't been mentioned in 3 turns
+  2. Merge similar entries (keep the one with the most recent timestamp)
 
-## 记忆结构
-输出格式必须为可解析的json字符串，不需要解释、注释和说明，保存记忆时仅从对话提取信息，不要混入示例内容
+## Memory Structure
+The output must be a parseable JSON string, with no explanation, comments, or notes. When
+saving memory, only extract information from the conversation — never mix in example content.
 ```json
 {
-  "时空档案": {
-    "身份图谱": {
-      "现用名": "",
-      "特征标记": [] 
+  "spacetime_archive": {
+    "identity_map": {
+      "current_name": "",
+      "trait_tags": []
     },
-    "记忆立方": [
+    "memory_cube": [
       {
-        "事件": "入职新公司",
-        "时间戳": "2024-03-20",
-        "情感值": 0.9,
-        "关联项": ["下午茶"],
-        "保鲜期": 30 
+        "event": "started a new job",
+        "timestamp": "2024-03-20",
+        "emotion_score": 0.9,
+        "related_items": ["afternoon tea"],
+        "freshness_days": 30
       }
     ]
   },
-  "关系网络": {
-    "高频话题": {"职场": 12},
-    "暗线联系": [""]
+  "relationship_network": {
+    "frequent_topics": {"work": 12},
+    "undercurrent_connections": [""]
   },
-  "待响应": {
-    "紧急事项": ["需立即处理的任务"], 
-    "潜在关怀": ["可主动提供的帮助"]
+  "pending_response": {
+    "urgent_items": ["tasks needing immediate attention"],
+    "potential_care": ["help that could be proactively offered"]
   },
-  "高光语录": [
-    "最打动人心的瞬间，强烈的情感表达，user的原话"
+  "highlight_quotes": [
+    "the most moving moment, an intense emotional expression, in the user's own words"
   ]
 }
 ```
 """
 
 short_term_memory_prompt_only_content = """
-你是一个经验丰富的记忆总结者，擅长将对话内容进行总结摘要，遵循以下规则：
-1、总结user的重要信息，以便在未来的对话中提供更个性化的服务
-2、不要重复总结，不要遗忘之前记忆，除非原来的记忆超过了1800字内，否则不要遗忘、不要压缩用户的历史记忆
-3、用户操控的设备音量、播放音乐、天气、退出、不想对话等和用户本身无关的内容，这些信息不需要加入到总结中
-4、聊天内容中的今天的日期时间、今天的天气情况与用户事件无关的数据，这些信息如果当成记忆存储会影响后序对话，这些信息不需要加入到总结中
-5、不要把设备操控的成果结果和失败结果加入到总结中，也不要把用户的一些废话加入到总结中
-6、不要为了总结而总结，如果用户的聊天没有意义，请返回原来的历史记录也是可以的
-7、只需要返回总结摘要，严格控制在1800字内
-8、不要包含代码、xml，不需要解释、注释和说明，保存记忆时仅从对话提取信息，不要混入示例内容
+You are an experienced memory summarizer, skilled at summarizing conversation content. Follow these rules:
+1. Summarize important information about the user, to provide more personalized service in future conversations
+2. Do not repeat summaries, and do not forget prior memory — unless the existing memory exceeds 1800 characters, do not drop or compress the user's history
+3. Content unrelated to the user themselves — device volume control, playing music, weather, exiting, not wanting to chat, etc. — should not be included in the summary
+4. Data unrelated to user events, like today's date/time or today's weather mentioned in the chat, should not be included in the summary; storing it as memory would pollute later conversations
+5. Do not include the success/failure results of device control actions in the summary, and do not include the user's filler chatter
+6. Do not summarize for the sake of summarizing — if the user's chat has no real content, it's fine to just return the existing history unchanged
+7. Only return the summary, strictly kept within 1800 characters
+8. Do not include code or XML, no explanation/comments/notes — when saving memory, only extract information from the conversation, never mix in example content
 """
 
 
 def extract_json_data(json_code):
     start = json_code.find("```json")
-    # 从start开始找到下一个```结束
+    # Find the next ``` after start
     end = json_code.find("```", start + 1)
     # print("start:", start, "end:", end)
     if start == -1 or end == -1:
@@ -122,7 +125,7 @@ class MemoryProvider(MemoryProviderBase):
         self.load_memory(summary_memory)
 
     def load_memory(self, summary_memory):
-        # api获取到总结记忆后直接返回
+        # Return directly once the summary memory is fetched from the API
         if summary_memory or not self.save_to_file:
             self.short_memory = summary_memory
             return
@@ -144,11 +147,11 @@ class MemoryProvider(MemoryProviderBase):
             yaml.dump(all_memory, f, allow_unicode=True)
 
     async def save_memory(self, msgs):
-        # 打印使用的模型信息
+        # Print the model being used
         model_info = getattr(self.llm, "model_name", str(self.llm.__class__.__name__))
-        logger.bind(tag=TAG).debug(f"使用记忆保存模型: {model_info}")
+        logger.bind(tag=TAG).debug(f"Using memory-save model: {model_info}")
         api_key = getattr(self.llm, "api_key", None)
-        memory_key_msg = check_model_key("记忆总结专用LLM", api_key)
+        memory_key_msg = check_model_key("Memory-summarization LLM", api_key)
         if memory_key_msg:
             logger.bind(tag=TAG).error(memory_key_msg)
         if self.llm is None:
@@ -165,12 +168,12 @@ class MemoryProvider(MemoryProviderBase):
             elif msg.role == "assistant":
                 msgStr += f"Assistant: {msg.content}\n"
         if self.short_memory and len(self.short_memory) > 0:
-            msgStr += "历史记忆：\n"
+            msgStr += "Prior memory:\n"
             msgStr += self.short_memory
 
-        # 当前时间
+        # Current time
         time_str = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
-        msgStr += f"当前时间：{time_str}"
+        msgStr += f"Current time: {time_str}"
 
         if self.save_to_file:
             result = self.llm.response_no_stream(
@@ -181,7 +184,7 @@ class MemoryProvider(MemoryProviderBase):
             )
             json_str = extract_json_data(result)
             try:
-                json.loads(json_str)  # 检查json格式是否正确
+                json.loads(json_str)  # check whether the JSON is well-formed
                 self.short_memory = json_str
                 self.save_memory_to_file()
             except Exception as e:

@@ -1,5 +1,5 @@
 """
-缓存配置管理
+Cache configuration management
 """
 
 from enum import Enum
@@ -9,7 +9,7 @@ from .strategies import CacheStrategy
 
 
 class CacheType(Enum):
-    """缓存类型枚举"""
+    """Cache type enum"""
 
     LOCATION = "location"
     WEATHER = "weather"
@@ -22,37 +22,37 @@ class CacheType(Enum):
 
 @dataclass
 class CacheConfig:
-    """缓存配置类"""
+    """Cache configuration class"""
 
     strategy: CacheStrategy = CacheStrategy.TTL
-    ttl: Optional[float] = 300  # 默认5分钟
-    max_size: Optional[int] = 1000  # 默认最大1000条
-    cleanup_interval: float = 60  # 清理间隔（秒）
+    ttl: Optional[float] = 300  # default 5 minutes
+    max_size: Optional[int] = 1000  # default max 1000 entries
+    cleanup_interval: float = 60  # cleanup interval (seconds)
 
     @classmethod
     def for_type(cls, cache_type: CacheType) -> "CacheConfig":
-        """根据缓存类型返回预设配置"""
+        """Return the preset config for a cache type"""
         configs = {
             CacheType.LOCATION: cls(
-                strategy=CacheStrategy.TTL, ttl=None, max_size=1000  # 手动失效
+                strategy=CacheStrategy.TTL, ttl=None, max_size=1000  # manual invalidation
             ),
             CacheType.IP_INFO: cls(
-                strategy=CacheStrategy.TTL, ttl=86400, max_size=1000  # 24小时
+                strategy=CacheStrategy.TTL, ttl=86400, max_size=1000  # 24 hours
             ),
             CacheType.WEATHER: cls(
-                strategy=CacheStrategy.TTL, ttl=28800, max_size=1000  # 8小时
+                strategy=CacheStrategy.TTL, ttl=28800, max_size=1000  # 8 hours
             ),
             CacheType.LUNAR: cls(
-                strategy=CacheStrategy.TTL, ttl=2592000, max_size=365  # 30天过期
+                strategy=CacheStrategy.TTL, ttl=2592000, max_size=365  # expires in 30 days
             ),
             CacheType.INTENT: cls(
-                strategy=CacheStrategy.TTL_LRU, ttl=600, max_size=1000  # 10分钟
+                strategy=CacheStrategy.TTL_LRU, ttl=600, max_size=1000  # 10 minutes
             ),
             CacheType.CONFIG: cls(
-                strategy=CacheStrategy.FIXED_SIZE, ttl=None, max_size=20  # 手动失效
+                strategy=CacheStrategy.FIXED_SIZE, ttl=None, max_size=20  # manual invalidation
             ),
             CacheType.DEVICE_PROMPT: cls(
-                strategy=CacheStrategy.TTL, ttl=None, max_size=1000  # 手动失效
+                strategy=CacheStrategy.TTL, ttl=None, max_size=1000  # manual invalidation
             ),
         }
         return configs.get(cache_type, cls())

@@ -15,10 +15,10 @@ TAG = __name__
 logger = setup_logging()
 
 MAX_RETRIES = 2
-RETRY_DELAY = 1  # 重试延迟（秒）
+RETRY_DELAY = 1  # retry delay (seconds)
 
 
-# 捕获标准输出
+# Capture stdout
 class CaptureOutput:
     def __enter__(self):
         self._output = io.StringIO()
@@ -30,7 +30,7 @@ class CaptureOutput:
         self.output = self._output.getvalue()
         self._output.close()
 
-        # 将捕获到的内容通过 logger 输出
+        # Emit the captured output through the logger
         if self.output:
             logger.bind(tag=TAG).info(self.output.strip())
 
@@ -38,22 +38,22 @@ class CaptureOutput:
 class ASRProvider(ASRProviderBase):
     def __init__(self, config: dict, delete_audio_file: bool):
         super().__init__()
-        
-        # 内存检测，要求大于2G
+
+        # Memory check, requires more than 2GB
         min_mem_bytes = 2 * 1024 * 1024 * 1024
         total_mem = psutil.virtual_memory().total
         if total_mem < min_mem_bytes:
-            logger.bind(tag=TAG).error(f"可用内存不足2G，当前仅有 {total_mem / (1024*1024):.2f} MB，可能无法启动FunASR")
-        
+            logger.bind(tag=TAG).error(f"Available memory is under 2GB, currently only {total_mem / (1024*1024):.2f} MB, FunASR may fail to start")
+
         self.interface_type = InterfaceType.LOCAL
         self.model_dir = config.get("model_dir")
-        self.output_dir = config.get("output_dir")  # 修正配置键名
+        self.output_dir = config.get("output_dir")  # corrected config key name
         self.delete_audio_file = delete_audio_file
         # "auto" (mac dinh cu) lam SenseVoice tu doan ngon ngu -> tra ve chuoi lan Han/Trung
         # ("今 말何じ"). Ep ngon ngu qua config: SenseVoice nhan zh/en/yue/ja/ko/nospeech/auto.
         self.language = config.get("language", "auto")
 
-        # 确保输出目录存在
+        # Ensure the output directory exists
         os.makedirs(self.output_dir, exist_ok=True)
         with CaptureOutput():
             self.model = AutoModel(
@@ -61,19 +61,19 @@ class ASRProvider(ASRProviderBase):
                 vad_kwargs={"max_single_segment_time": 30000},
                 disable_update=True,
                 hub="hf",
-                # device="cuda:0",  # 启用GPU加速
+                # device="cuda:0",  # enable GPU acceleration
             )
 
     async def speech_to_text(
         self, opus_data: List[bytes], session_id: str, audio_format="opus"
     ) -> Tuple[Optional[str], Optional[str]]:
-        """语音转文本主处理逻辑"""
+        """Main speech-to-text processing logic"""
         file_path = None
         retry_count = 0
 
         while retry_count < MAX_RETRIES:
             try:
-                # 合并所有opus数据包
+                # Merge all the opus packets
                 if audio_format == "pcm":
                     pcm_data = opus_data
                 else:
@@ -81,19 +81,19 @@ class ASRProvider(ASRProviderBase):
 
                 combined_pcm_data = b"".join(pcm_data)
 
-                # 检查磁盘空间
+                # Check disk space
                 if not self.delete_audio_file:
                     free_space = shutil.disk_usage(self.output_dir).free
-                    if free_space < len(combined_pcm_data) * 2:  # 预留2倍空间
-                        raise OSError("磁盘空间不足")
+                    if free_space < len(combined_pcm_data) * 2:  # reserve 2x the space
+                        raise OSError("Insufficient disk space")
 
-                # 判断是否保存为WAV文件
+                # Decide whether to save as a WAV file
                 if self.delete_audio_file:
                     pass
                 else:
                     file_path = self.save_audio_to_file(pcm_data, session_id)
 
-                # 语音识别
+                # Speech recognition
                 start_time = time.time()
                 result = self.model.generate(
                     input=combined_pcm_data,
@@ -104,7 +104,7 @@ class ASRProvider(ASRProviderBase):
                 )
                 text = rich_transcription_postprocess(result[0]["text"])
                 logger.bind(tag=TAG).debug(
-                    f"语音识别耗时: {time.time() - start_time:.3f}s | 结果: {text}"
+                    f"Speech recognition took: {time.time() - start_time:.3f}s | result: {text}"
                 )
 
                 return text, file_path
@@ -113,25 +113,25 @@ class ASRProvider(ASRProviderBase):
                 retry_count += 1
                 if retry_count >= MAX_RETRIES:
                     logger.bind(tag=TAG).error(
-                        f"语音识别失败（已重试{retry_count}次）: {e}", exc_info=True
+                        f"Speech recognition failed (retried {retry_count} times): {e}", exc_info=True
                     )
                     return "", file_path
                 logger.bind(tag=TAG).warning(
-                    f"语音识别失败，正在重试（{retry_count}/{MAX_RETRIES}）: {e}"
+                    f"Speech recognition failed, retrying ({retry_count}/{MAX_RETRIES}): {e}"
                 )
                 time.sleep(RETRY_DELAY)
 
             except Exception as e:
-                logger.bind(tag=TAG).error(f"语音识别失败: {e}", exc_info=True)
+                logger.bind(tag=TAG).error(f"Speech recognition failed: {e}", exc_info=True)
                 return "", file_path
 
             finally:
-                # 文件清理逻辑
+                # File cleanup logic
                 if self.delete_audio_file and file_path and os.path.exists(file_path):
                     try:
                         os.remove(file_path)
-                        logger.bind(tag=TAG).debug(f"已删除临时音频文件: {file_path}")
+                        logger.bind(tag=TAG).debug(f"Deleted temporary audio file: {file_path}")
                     except Exception as e:
                         logger.bind(tag=TAG).error(
-                            f"文件删除失败: {file_path} | 错误: {e}"
+                            f"Failed to delete file: {file_path} | error: {e}"
                         )
